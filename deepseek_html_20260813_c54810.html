@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- The version string trick forces the browser to bypass its cache -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Cdefs%3E%3ClinearGradient id='cyan' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2300F0FF'/%3E%3Cstop offset='100%25' stop-color='%230072FF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='%230A0F1A'/%3E%3Cpath d='M7 9h18l-4 5H11z' fill='%23FFFFFF'/%3E%3Cpath d='M23 13L9 23h4l14-10z' fill='url(%23cyan)'/%3E%3Cpath d='M7 21h14l4 5H7z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zephyron AI — Sovereign Intelligence for Linux</title>
+    <meta name="description" content="Offline-first, DeepSeek-powered RAG AI desktop assistant built natively for antiX Linux and lightweight environments. Explore the founder vision, market problem, and investment opportunity.">
+    
+    <style>
+        /* ==========================================================================
+           1. DESIGN TOKENS & CSS VARIABLES
+           ========================================================================== */
+        :root {
+            --bg-base: #0A0F1A;
+            --bg-surface: #121A2F;
+            --bg-surface-hover: #18233C;
+            --accent-primary: #00F0FF;
+            --accent-primary-rgb: 0, 240, 255;
+            --accent-secondary: #7000FF;
+            --accent-secondary-rgb: 112, 0, 255;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --text-dim: #64748B;
+            --border-glass: rgba(0, 240, 255, 0.15);
+            --border-glass-hover: rgba(0, 240, 255, 0.45);
+            --alert-danger: #FF003C;
+            --alert-success: #00FF87;
+            
+            --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            
+            --radius-sm: 6px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --backdrop-blur: blur(16px) saturate(180%);
+            --shadow-cyan-glow: 0 0 25px rgba(0, 240, 255, 0.25);
+            --shadow-purple-glow: 0 0 25px rgba(112, 0, 255, 0.25);
+        }
+
+        /* ==========================================================================
+           2. BASE RESET & GLOBAL STYLES
+           ========================================================================== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-family: var(--font-sans);
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            line-height: 1.6;
+            scroll-padding-top: 80px;
+        }
+
+        body {
+            overflow-x: hidden;
+            background: radial-gradient(circle at 50% 0%, rgba(112, 0, 255, 0.12) 0%, rgba(10, 15, 26, 1) 70%);
+            min-height: 100vh;
+        }
+
+        a {
+            color: var(--accent-primary);
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        a:hover {
+            color: var(--text-main);
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+        }
+
+        img,
+        svg {
+            display: block;
+        }
+
+        button {
+            font-family: inherit;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent-primary);
+            outline-offset: 2px;
+        }
+
+        /* ==========================================================================
+           3. LAYOUT & GLASSMORPHISM COMPONENTS
+           ========================================================================== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        .glass-card {
+            background: rgba(18, 26, 47, 0.75);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 32px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card:hover {
+            border-color: var(--border-glass-hover);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0, 240, 255, 0.1);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px 28px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            border: none;
+            text-decoration: none;
+            line-height: 1.4;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+        }
+
+        .btn-primary:hover {
+            background: #33f3ff;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.7);
+            transform: scale(1.02);
+            color: #000;
+        }
+
+        .btn-secondary {
+            background: rgba(18, 26, 47, 0.8);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-surface-hover);
+            color: var(--text-main);
+            text-shadow: none;
+        }
+
+        /* ==========================================================================
+           4. ANIMATIONS
+           ========================================================================== */
+        @keyframes pulse-glow {
+            0% { opacity: 0.4; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 0.4; transform: scale(0.9); }
+        }
+
+        @keyframes scanline {
+            0% { top: -10%; }
+            100% { top: 110%; }
+        }
+
+        /* ==========================================================================
+           5. STICKY HEADER NAV
+           ========================================================================== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(10, 15, 26, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 70px;
+            gap: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: 1px;
+            color: var(--text-main);
+            white-space: nowrap;
+        }
+
+        .brand svg {
+            width: 30px;
+            height: 30px;
+            fill: var(--accent-primary);
+            filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.5));
+        }
+
+        .brand .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            background: rgba(0, 240, 255, 0.06);
+            padding: 4px 10px;
+            border-radius: 50px;
+            border: 1px solid var(--border-glass);
+            letter-spacing: 0.5px;
+        }
+
+        .brand .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-primary);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-primary);
+            animation: pulse-glow 2s infinite;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 28px;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s ease, text-shadow 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-primary);
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+        }
+
+        .header-cta {
+            white-space: nowrap;
+        }
+
+        .header-cta svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* ==========================================================================
+           6. HERO SECTION & TERMINAL PREVIEW
+           ========================================================================== */
+        .hero {
+            padding: 80px 0 60px;
+            text-align: center;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            background: rgba(0, 240, 255, 0.08);
+            border: 1px solid var(--border-glass);
+            border-radius: 50px;
+            color: var(--accent-primary);
+            font-size: 0.8rem;
+            font-family: var(--font-mono);
+            letter-spacing: 1.5px;
+            margin-bottom: 24px;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 900;
+            line-height: 1.15;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #FFFFFF 0%, var(--accent-primary) 50%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p.subtitle {
+            max-width: 760px;
+            margin: 0 auto 36px;
+            font-size: 1.15rem;
+            color: var(--text-muted);
+        }
+
+        .cta-group {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 60px;
+            flex-wrap: wrap;
+        }
+
+        /* Terminal Window Simulator */
+        .terminal-preview {
+            max-width: 850px;
+            margin: 0 auto;
+            background: #060911;
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+            text-align: left;
+            position: relative;
+        }
+
+        .terminal-preview::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -10%;
+            height: 40px;
+            background: linear-gradient(180deg, transparent, rgba(0, 240, 255, 0.03), transparent);
+            animation: scanline 4s linear infinite;
+            pointer-events: none;
+        }
+
+        .terminal-header {
+            background: #0E1526;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .dot { 
+            width: 12px; 
+            height: 12px; 
+            border-radius: 50%; 
+            flex-shrink: 0;
+        }
+        .dot-red { background: #FF5F56; }
+        .dot-yellow { background: #FFBD2E; }
+        .dot-green { background: #27C93F; }
+
+        .terminal-title {
+            margin-left: 12px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .terminal-body {
+            padding: 20px;
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            color: #33FF00;
+            line-height: 1.7;
+            min-height: 220px;
+            background: rgba(6, 9, 17, 0.8);
+        }
+
+        .log-cyan { color: var(--accent-primary); }
+        .log-purple { color: #B57EDC; }
+        .log-gray { color: var(--text-dim); }
+        .log-success { color: var(--alert-success); }
+
+        /* ==========================================================================
+           7. SECTION TITLES
+           ========================================================================== */
+        .section-title {
+            text-align: center;
+            margin: 100px 0 60px;
+        }
+
+        .section-title h2 {
+            font-size: 2.2rem;
+            margin-bottom: 12px;
+            font-weight: 800;
+        }
+
+        .section-title p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* ==========================================================================
+           8. FEATURE GRID
+           ========================================================================== */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .feature-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card h3 {
+            color: var(--accent-primary);
+            margin-bottom: 12px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feature-card .icon {
+            width: 32px;
+            height: 32px;
+            fill: var(--accent-primary);
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.4));
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* ==========================================================================
+           9. ABOUT FOUNDER SECTION
+           ========================================================================== */
+        .founder-card {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            padding: 40px;
+        }
+
+        .founder-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: #000;
+            font-weight: 900;
+            flex-shrink: 0;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+        }
+
+        .founder-info h3 {
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+            color: var(--text-main);
+        }
+
+        .founder-info .title {
+            color: var(--accent-primary);
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+
+        .founder-info p {
+            color: var(--text-muted);
+            line-height: 1.8;
+        }
+
+        .founder-email {
+            display: inline-block;
+            margin-top: 12px;
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            color: var(--accent-primary);
+            background: rgba(0, 240, 255, 0.08);
+            padding: 6px 16px;
+            border-radius: 6px;
+            border: 1px solid var(--border-glass);
+        }
+
+        /* ==========================================================================
+           10. MARKET PROBLEM / SOLUTION GRID
+           ========================================================================== */
+        .problem-solution-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .problem-list,
+        .solution-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .problem-list li,
+        .solution-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .problem-list li::before {
+            content: '⚠';
+            color: var(--alert-danger);
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .solution-list li::before {
+            content: '✔';
+            color: var(--alert-success);
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           11. BUSINESS MODEL & INVESTMENT SECTION
+           ========================================================================== */
+        .business-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-top: 40px;
+        }
+
+        .business-card {
+            text-align: left;
+            padding: 28px;
+        }
+
+        .business-card h4 {
+            color: var(--accent-primary);
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .business-card ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .business-card li {
+            color: var(--text-muted);
+            padding: 6px 0;
+            font-size: 0.95rem;
+        }
+
+        .investment-highlight {
+            background: rgba(112, 0, 255, 0.08);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 30px;
+            margin-top: 40px;
+            text-align: center;
+        }
+
+        .investment-highlight h3 {
+            color: var(--accent-secondary);
+            margin-bottom: 12px;
+        }
+
+        .investment-highlight .amount {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* ==========================================================================
+           12. COMPARISON TABLE & MATRIX
+           ========================================================================== */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 40px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-glass);
+            background: var(--bg-surface);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th, td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            vertical-align: top;
+        }
+
+        th {
+            background: #0E1526;
+            color: var(--accent-primary);
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        td:first-child {
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        td {
+            color: var(--text-muted);
+        }
+
+        .matrix-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-top: 40px;
+        }
+
+        .matrix-card {
+            background: rgba(18, 26, 47, 0.6);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            text-align: center;
+        }
+
+        .matrix-card h4 {
+            color: var(--accent-secondary);
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .matrix-card p,
+        .matrix-card ul {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.7;
+        }
+
+        .matrix-card ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .matrix-card li {
+            padding: 4px 0;
+        }
+
+        /* ==========================================================================
+           13. INSTALLATION TABS
+           ========================================================================== */
+        .tabs-container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 24px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            color: var(--text-muted);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--border-glass-hover);
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-primary);
+            color: #000;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .code-box {
+            position: relative;
+            background: #050811;
+            border: 1px solid var(--border-glass);
+            padding: 20px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: var(--accent-primary);
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.6;
+        }
+
+        .code-box::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -10%;
+            height: 30px;
+            background: linear-gradient(180deg, transparent, rgba(0, 240, 255, 0.02), transparent);
+            animation: scanline 6s linear infinite;
+            pointer-events: none;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-surface-hover);
+        }
+
+        .copy-btn.copied {
+            color: var(--alert-success);
+            border-color: var(--alert-success);
+        }
+
+        /* ==========================================================================
+           14. DOCUMENTATION SECTION
+           ========================================================================== */
+        .docs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+
+        .doc-card {
+            background: rgba(18, 26, 47, 0.6);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 28px;
+        }
+
+        .doc-card h3 {
+            color: var(--accent-primary);
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .doc-card ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .doc-card li {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .doc-card li:last-child {
+            border-bottom: none;
+        }
+
+        .doc-card code {
+            font-family: var(--font-mono);
+            background: rgba(0, 240, 255, 0.05);
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: var(--accent-primary);
+            font-size: 0.85em;
+        }
+
+        /* ==========================================================================
+           15. LEGAL SHIELD BOX & EULA
+           ========================================================================== */
+        .legal-box {
+            border: 1px solid var(--alert-danger);
+            background: rgba(255, 0, 60, 0.04);
+            padding: 32px;
+            border-radius: var(--radius-md);
+            margin-top: 60px;
+        }
+
+        .legal-box h3 {
+            color: var(--alert-danger);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+        }
+
+        .legal-box .legal-warning-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        .eula-container {
+            margin-top: 24px;
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            background: #050811;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+        }
+
+        .eula-container h4 {
+            color: var(--accent-primary);
+            margin: 16px 0 8px;
+            font-size: 1rem;
+        }
+
+        .eula-container p {
+            margin-bottom: 8px;
+        }
+
+        .eula-container strong {
+            color: var(--alert-danger);
+        }
+
+        /* Custom scrollbar for code boxes and EULA */
+        .code-box::-webkit-scrollbar,
+        .eula-container::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .code-box::-webkit-scrollbar-track,
+        .eula-container::-webkit-scrollbar-track {
+            background: #0E1526;
+        }
+
+        .code-box::-webkit-scrollbar-thumb,
+        .eula-container::-webkit-scrollbar-thumb {
+            background: var(--text-dim);
+            border-radius: 4px;
+        }
+
+        .code-box::-webkit-scrollbar-thumb:hover,
+        .eula-container::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+
+        /* ==========================================================================
+           16. FOOTER
+           ========================================================================== */
+        footer {
+            margin-top: 120px;
+            padding: 40px 0;
+            border-top: 1px solid var(--border-glass);
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .footer-links a {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: color 0.2s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-primary);
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+        }
+
+        .system-health {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--alert-success);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        .system-health .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--alert-success);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--alert-success);
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* ==========================================================================
+           17. RESPONSIVE BREAKPOINTS
+           ========================================================================== */
+        @media (max-width: 1024px) {
+            .hero h1 { font-size: 2.8rem; }
+            .nav-links { gap: 20px; }
+            .founder-card { flex-direction: column; text-align: center; }
+            .founder-avatar { margin: 0 auto; }
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.2rem; }
+            .nav-links { display: none; }
+            .cta-group { flex-direction: column; align-items: center; }
+            .btn { width: 100%; max-width: 320px; }
+            .section-title { margin: 60px 0 40px; }
+            .section-title h2 { font-size: 1.8rem; }
+            .grid-3 { grid-template-columns: 1fr; }
+            .matrix-cards { grid-template-columns: 1fr; }
+            .docs-grid { grid-template-columns: 1fr; }
+            .tab-btn { padding: 8px 16px; font-size: 0.85rem; }
+            .terminal-body { font-size: 0.8rem; }
+            .problem-solution-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .hero h1 { font-size: 1.8rem; }
+            .hero p.subtitle { font-size: 1rem; }
+            .badge { font-size: 0.7rem; padding: 4px 12px; }
+            .container { padding: 0 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- STICKY HEADER NAV -->
+    <header>
+        <div class="container">
+            <nav aria-label="Main navigation">
+                <div class="brand">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" fill="currentColor" />
+                        <path d="M12 5.5L17.5 8.5V15.5L12 18.5L6.5 15.5V8.5L12 5.5Z" fill="#0A0F1A" />
+                    </svg>
+                    <span>ZEPHYRON AI</span>
+                    <span class="status-badge">
+                        <span class="status-dot"></span>
+                        v2.4 LOCAL-READY
+                    </span>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#market">Market</a></li>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#compatibility">Matrix</a></li>
+                    <li><a href="#installation">Install</a></li>
+                    <li><a href="#docs">Docs</a></li>
+                    <li><a href="#legal">Legal</a></li>
+                    <li><a href="#investment">Invest</a></li>
+                </ul>
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="btn btn-secondary header-cta">
+                    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                    </svg>
+                    GitHub Repository
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section class="hero" id="hero">
+        <div class="container">
+            <div class="badge">OFFLINE-FIRST • DEEPSEEK-R1 POWERED • SOVEREIGN LINUX INTELLIGENCE</div>
+            <h1>Sovereign AI Power Built Native for antiX Linux</h1>
+            <p class="subtitle">Zephyron AI is an ultra-lightweight, offline-first hybrid RAG desktop assistant engineered specifically for resource-constrained Linux environments, sysvinit/runit systems, and security-critical offline workflows. No telemetry. No cloud dependency. No compromise.</p>
+            
+            <div class="cta-group">
+                <a href="#installation" class="btn btn-primary">Deploy on antiX Linux</a>
+                <a href="#investment" class="btn btn-secondary">Investment Opportunity</a>
+            </div>
+
+            <!-- Terminal Simulator -->
+            <div class="terminal-preview" role="region" aria-label="Zephyron AI boot terminal simulation">
+                <div class="terminal-header">
+                    <div class="dot dot-red" aria-hidden="true"></div>
+                    <div class="dot dot-yellow" aria-hidden="true"></div>
+                    <div class="dot dot-green" aria-hidden="true"></div>
+                    <span class="terminal-title">zephyron-daemon — bash — 80x24</span>
+                </div>
+                <div class="terminal-body" id="terminal-output">
+                    <!-- Javascript populates output -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ABOUT FOUNDER & LEADERSHIP -->
+    <section id="about" class="container" aria-labelledby="about-title">
+        <div class="section-title">
+            <h2 id="about-title">About the Founder &amp; Leadership</h2>
+            <p>Built by a systems architect committed to sovereign, edge-native AI.</p>
+        </div>
+
+        <div class="glass-card founder-card">
+            <div class="founder-avatar" aria-hidden="true">Z</div>
+            <div class="founder-info">
+                <h3>Zephyron Founder &amp; CEO</h3>
+                <div class="title">Systems Architect • AI Researcher • Edge Computing Visionary</div>
+                <p>
+                    Zephyron AI was founded by a systems architect and AI researcher with a singular focus: <strong>liberate AI from centralized cloud monopolies</strong>. 
+                    Recognizing that the future of computing lies at the edge—where data is generated—the founder built Zephyron AI on principles of lean engineering and privacy‑by‑design.
+                </p>
+                <p>
+                    <strong>Engineering Philosophy:</strong> AI should not require massive data centers to be effective; it must be democratized, secure, and adaptable to restricted resources or limited connectivity. 
+                    The founder brings a deep background in low‑level systems architecture, decentralized computing, and custom AI model optimization.
+                </p>
+                <p>
+                    <strong>Strategic Mission:</strong> Position Zephyron AI as the de facto infrastructure for organizations that demand absolute control over their intellectual property.
+                </p>
+                <p>
+                    <strong>Direct Engagement:</strong> For strategic partnerships, technical deep‑dives, or investment inquiries, the founder directly oversees early‑stage stakeholder relations.
+                </p>
+                <a href="mailto:bjr.xai@gmail.com" class="founder-email">bjr.xai@gmail.com</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- MARKET PROBLEM -->
+    <section id="market" class="container" aria-labelledby="market-title">
+        <div class="section-title">
+            <h2 id="market-title">The Dual Enterprise Crisis</h2>
+            <p>Why existing AI adoption fails for high‑compliance and emerging markets.</p>
+        </div>
+
+        <div class="problem-solution-grid">
+            <div class="glass-card">
+                <h3 style="color: var(--alert-danger); margin-bottom: 16px;">❌ Market Problems</h3>
+                <ul class="problem-list">
+                    <li><strong>Data Sovereignty Risk:</strong> Cloud AI leaks proprietary documents, violating GDPR, HIPAA, and national regulations.</li>
+                    <li><strong>Recurring Cost Escalation:</strong> $20–$50/user/month SaaS subscriptions become unsustainable, especially with FX volatility.</li>
+                    <li><strong>Network Reliance:</strong> Internet outages, load‑shedding, and bandwidth caps cripple cloud‑dependent tools.</li>
+                    <li><strong>Hardware Obsolescence:</strong> Modern AI demands GPU clusters or high‑RAM systems, pricing out legacy enterprise fleets.</li>
+                </ul>
+            </div>
+            <div class="glass-card">
+                <h3 style="color: var(--alert-success); margin-bottom: 16px;">✅ Zephyron Solutions</h3>
+                <ul class="solution-list">
+                    <li><strong>100% Offline Operation:</strong> All processing local, zero telemetry, air‑gap ready.</li>
+                    <li><strong>Zero Recurring Cost:</strong> One‑time perpetual license, no token fees.</li>
+                    <li><strong>Infrastructure Independence:</strong> Runs on dual‑core CPUs, 1.5 GB RAM, no systemd.</li>
+                    <li><strong>Hardware Revitalization:</strong> Converts legacy desktops into secure AI workstations.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES SECTION (Core Technologies) -->
+    <section id="features" class="container" aria-labelledby="features-title">
+        <div class="section-title">
+            <h2 id="features-title">Architectural Superpowers</h2>
+            <p>Zero telemetry. Zero bloat. Complete data sovereignty.</p>
+        </div>
+
+        <div class="grid-3">
+            <div class="glass-card feature-card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    Offline Local Inference
+                </h3>
+                <p>Runs DeepSeek‑R1 / Llama 3.2 via local Ollama IPC (<code>localhost:11434</code>) — no network required.</p>
+            </div>
+            <div class="glass-card feature-card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+                    </svg>
+                    RAG Knowledge Vault
+                </h3>
+                <p>On‑device ChromaDB + SentenceTransformers index PDFs and documents locally — embeddings never leave the machine.</p>
+            </div>
+            <div class="glass-card feature-card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    Hybrid Cloud Failover
+                </h3>
+                <p>Automatic network detection; optional <code>/online</code> cloud routing with seamless offline fallback.</p>
+            </div>
+            <div class="glass-card feature-card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM6 10h2v2H6zm0 4h8v2H6zm10 0h2v2h-2zm-6-4h8v2h-8z"/>
+                    </svg>
+                    antiX Native Footprint
+                </h3>
+                <p>Ultra‑minimal Python/CustomTkinter engine using &lt;150 MB RAM, zero systemd dependency, runs on sysvinit/runit/OpenRC.</p>
+            </div>
+            <div class="glass-card feature-card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                    </svg>
+                    Encrypted Config Storage
+                </h3>
+                <p>API keys and settings stored with local obfuscation at <code>~/.config/zephyron/</code>. No plaintext secrets.</p>
+            </div>
+            <div class="glass-card feature-card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
+                    </svg>
+                    Proprietary Anti‑Piracy Shield
+                </h3>
+                <p>Clickwrap legal enforcement and local cryptographic integrity checks prevent tampering and unauthorized redistribution.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- COMPATIBILITY MATRIX -->
+    <section id="compatibility" class="container" aria-labelledby="compatibility-title">
+        <div class="section-title">
+            <h2 id="compatibility-title">System Matrix &amp; Compatibility</h2>
+            <p>Benchmarked against traditional Electron desktop wrappers and web interfaces.</p>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric / Feature</th>
+                        <th>Zephyron AI (Native)</th>
+                        <th>Electron Apps</th>
+                        <th>Web Interfaces</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>RAM Consumption</strong></td>
+                        <td style="color: var(--alert-success);"><strong>80 MB – 140 MB</strong></td>
+                        <td style="color: var(--alert-danger);">600 MB – 1.8 GB</td>
+                        <td>300 MB – 800 MB</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Systemd Dependency</strong></td>
+                        <td style="color: var(--alert-success);"><strong>NONE (sysvinit / runit ready)</strong></td>
+                        <td>Often requires systemd services</td>
+                        <td>N/A (browser-based)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Offline Privacy</strong></td>
+                        <td style="color: var(--alert-success);"><strong>Strictly Local / Zero Network</strong></td>
+                        <td>Varies (telemetry embedded)</td>
+                        <td style="color: var(--alert-danger);">Zero Privacy (cloud only)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RAG File Ingestion Speed</strong></td>
+                        <td style="color: var(--alert-success);"><strong>Instant local processing</strong></td>
+                        <td>Slow due to heavy wrappers</td>
+                        <td>Delayed by network upload</td>
+                    </tr>
+                    <tr>
+                        <td><strong>antiX/Low‑RAM Compatibility</strong></td>
+                        <td style="color: var(--alert-success);"><strong>Optimized for 512MB+ systems</strong></td>
+                        <td>Unusable below 2GB RAM</td>
+                        <td>Possible but sluggish</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="matrix-cards">
+            <div class="matrix-card">
+                <h4>Minimum Requirements</h4>
+                <p>1.5 GB RAM<br>Dual‑Core 64‑bit x86_64 CPU</p>
+            </div>
+            <div class="matrix-card">
+                <h4>Supported Operating Systems</h4>
+                <ul>
+                    <li>antiX Linux (Primary Target)</li>
+                    <li>Debian 11/12</li>
+                    <li>Ubuntu LTS</li>
+                    <li>Arch Linux</li>
+                    <li>Void Linux</li>
+                </ul>
+            </div>
+            <div class="matrix-card">
+                <h4>Init System Compatibility</h4>
+                <ul>
+                    <li>sysvinit</li>
+                    <li>runit</li>
+                    <li>OpenRC</li>
+                    <li>systemd (optional)</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- INSTALLATION PORTAL -->
+    <section id="installation" class="container" aria-labelledby="installation-title">
+        <div class="section-title">
+            <h2 id="installation-title">Deployment Portal</h2>
+            <p>Select your target installation method.</p>
+        </div>
+
+        <div class="tabs-container">
+            <div class="tab-buttons" role="tablist" aria-label="Installation methods">
+                <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel1" id="tab1-tab" data-tab="panel1">1-Line Automated Installer</button>
+                <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel2" id="tab2-tab" data-tab="panel2">Manual Terminal Setup</button>
+                <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel3" id="tab3-tab" data-tab="panel3">Ollama Model Setup</button>
+            </div>
+
+            <div id="panel1" class="tab-content active" role="tabpanel" aria-labelledby="tab1-tab">
+                <div class="code-box">
+                    <button class="copy-btn" aria-label="Copy command to clipboard">Copy</button>
+                    <code>curl -fsSL https://zephyron.ai/install.sh | bash</code>
+                </div>
+            </div>
+
+            <div id="panel2" class="tab-content" role="tabpanel" aria-labelledby="tab2-tab">
+                <div class="code-box">
+                    <button class="copy-btn" aria-label="Copy commands to clipboard">Copy</button>
+                    <code>git clone https://github.com/zephyron-ai/zephyron-core.git
+cd zephyron-core
+chmod +x install_zephyron.sh
+./install_zephyron.sh</code>
+                </div>
+            </div>
+
+            <div id="panel3" class="tab-content" role="tabpanel" aria-labelledby="tab3-tab">
+                <div class="code-box">
+                    <button class="copy-btn" aria-label="Copy commands to clipboard">Copy</button>
+                    <code># Install Ollama on antiX (without systemd)
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Pull DeepSeek-R1 8B quantized model
+ollama pull deepseek-r1:8b
+
+# Or use Llama 3.2
+ollama pull llama3.2</code>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DOCUMENTATION & USER GUIDE -->
+    <section id="docs" class="container" aria-labelledby="docs-title">
+        <div class="section-title">
+            <h2 id="docs-title">Documentation &amp; User Guide</h2>
+            <p>Everything you need to operate Zephyron AI on antiX Linux.</p>
+        </div>
+
+        <div class="docs-grid">
+            <div class="doc-card">
+                <h3>📁 App Menu Launching</h3>
+                <ul>
+                    <li>Creates <code>.desktop</code> file at <code>~/.local/share/applications/zephyron.desktop</code>.</li>
+                    <li>Integrates with antiX IceWM, Fluxbox, and JWM menus.</li>
+                    <li>Launch from terminal with <code>zephyron</code>.</li>
+                    <li>Manual icon: copy desktop file to <code>/usr/share/applications/</code>.</li>
+                </ul>
+            </div>
+            <div class="doc-card">
+                <h3>📄 Document Training Workflow</h3>
+                <ul>
+                    <li>Drag and drop PDF, TXT, or MD files into the RAG panel.</li>
+                    <li>Documents chunked (500 chars, 50 overlap) and embedded locally.</li>
+                    <li>Vectors stored in ChromaDB at <code>~/.local/share/zephyron/chroma</code>.</li>
+                    <li>Use "Train" button to index a directory recursively.</li>
+                </ul>
+            </div>
+            <div class="doc-card">
+                <h3>💬 Command Syntax</h3>
+                <ul>
+                    <li>Default: Offline‑only, all queries processed locally.</li>
+                    <li>Type <code>/online</code> to enable hybrid cloud fallback.</li>
+                    <li>Type <code>/offline</code> to force local mode again.</li>
+                    <li><code>/status</code> shows current model and RAM usage.</li>
+                    <li><code>/clear</code> resets conversation history.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- BUSINESS MODEL & MONETIZATION -->
+    <section id="business" class="container" aria-labelledby="business-title">
+        <div class="section-title">
+            <h2 id="business-title">Business Model &amp; Monetization</h2>
+            <p>High‑margin, enterprise‑focused revenue with predictable recurring streams.</p>
+        </div>
+
+        <div class="business-grid">
+            <div class="glass-card business-card">
+                <h4>Enterprise Licensing</h4>
+                <ul>
+                    <li>Perpetual per‑seat / per‑node licensing</li>
+                    <li>Tiered SLAs &amp; dedicated security support</li>
+                    <li>Centralized admin dashboard</li>
+                </ul>
+            </div>
+            <div class="glass-card business-card">
+                <h4>Custom Sovereign Solutions</h4>
+                <ul>
+                    <li>Custom RAG ingestion pipelines</li>
+                    <li>On‑premises model fine‑tuning</li>
+                    <li>Knowledge vault architecture consulting</li>
+                </ul>
+            </div>
+            <div class="glass-card business-card">
+                <h4>Maintenance &amp; Secure Updates</h4>
+                <ul>
+                    <li>Encrypted model weights &amp; security patches</li>
+                    <li>Air‑gapped update delivery</li>
+                    <li>Ongoing subscription for critical infrastructure</li>
+                </ul>
+            </div>
+            <div class="glass-card business-card">
+                <h4>Regional OEM &amp; Distribution</h4>
+                <ul>
+                    <li>Pre‑install on refurbished enterprise desktops</li>
+                    <li>Bundle with telco/enterprise internet packages</li>
+                    <li>Government procurement via system integrators</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- INVESTMENT SECTION -->
+    <section id="investment" class="container" aria-labelledby="investment-title">
+        <div class="section-title">
+            <h2 id="investment-title">Investment Opportunity</h2>
+            <p>Join us in building the sovereign offline AI infrastructure of the future.</p>
+        </div>
+
+        <div class="investment-highlight">
+            <h3>Current Funding Round</h3>
+            <div class="amount">$2.5M USD</div>
+            <p style="color: var(--text-muted); margin: 12px 0;">Seed / Series A</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-top: 24px;">
+                <div class="glass-card" style="flex:1; min-width: 200px;">
+                    <strong style="color: var(--accent-primary);">60%</strong> R&amp;D &amp; Engineering
+                </div>
+                <div class="glass-card" style="flex:1; min-width: 200px;">
+                    <strong style="color: var(--accent-primary);">25%</strong> Enterprise Sales &amp; Partnerships
+                </div>
+                <div class="glass-card" style="flex:1; min-width: 200px;">
+                    <strong style="color: var(--accent-primary);">15%</strong> Infrastructure &amp; Compliance
+                </div>
+            </div>
+        </div>
+
+        <div class="matrix-cards" style="margin-top: 40px;">
+            <div class="matrix-card">
+                <h4>Revenue Projection</h4>
+                <p>Year 1: $350K<br>Year 2: $1.2M<br>Year 3: $3.8M<br>Year 4: $9.5M<br>Year 5: $22M</p>
+            </div>
+            <div class="matrix-card">
+                <h4>Milestones</h4>
+                <p>12 mo: 50 enterprise pilots<br>24 mo: 3 OEM agreements<br>36 mo: Expansion to 5 countries</p>
+            </div>
+            <div class="matrix-card">
+                <h4>Cost Savings Example</h4>
+                <p>500‑seat enterprise saves<br><strong style="color: var(--alert-success);">$100,000+</strong> in Year 1<br>versus cloud AI subscriptions.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROPRIETARY LEGAL SHIELD & EULA -->
+    <section id="legal" class="container" aria-labelledby="legal-title">
+        <div class="section-title">
+            <h2 id="legal-title">Legal Protection &amp; License</h2>
+        </div>
+
+        <div class="legal-box">
+            <h3>⚠️ PROPRIETARY LICENSE &amp; INTELLECTUAL PROPERTY NOTICE</h3>
+            <p class="legal-warning-text">
+                © 2026 Zephyron AI. All Rights Reserved. This software is protected under international copyright law and proprietary single‑user licensing agreements. Unauthorized redistribution, modification for commercial resale, SaaS encapsulation, or reverse engineering is strictly prohibited. Violation of this agreement triggers immediate civil litigation and statutory liquidated financial damages up to <strong style="color:var(--alert-danger);">$250,000 USD</strong> per infraction.
+            </p>
+        </div>
+
+        <div class="eula-container" role="region" aria-label="End User License Agreement">
+            <h4>ZEPHYRON AI END USER LICENSE AGREEMENT (EULA)</h4>
+            <p><strong>Section 1: Grant of Proprietary Single‑User License.</strong> Permission is granted to a single individual to install and use this software on personal devices for non‑commercial purposes. All rights not expressly granted are reserved.</p>
+            <p><strong>Section 2: Anti‑Piracy &amp; Prohibition of Reverse Engineering.</strong> You may not decompile, disassemble, reverse engineer, or attempt to derive source code. You may not distribute, sublicense, rent, lease, or lend the software without prior written consent.</p>
+            <p><strong>Section 3: Statutory Financial Penalties &amp; Pursuit of Monetary Damages.</strong> Unauthorized commercial distribution, rebranding, or piracy will result in immediate civil litigation seeking liquidated damages up to <strong>$250,000 USD</strong> plus legal fees. Each instance of unauthorized distribution constitutes a separate violation.</p>
+            <p><strong>Section 4: Jurisdiction &amp; Governing Law.</strong> This agreement is governed by the laws of the State of Delaware, United States, without regard to conflict of law principles. Any disputes shall be resolved exclusively in the federal or state courts located in Delaware.</p>
+            <p>By downloading, installing, or using Zephyron AI, you acknowledge that you have read, understood, and agree to be bound by these terms.</p>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="container footer-content">
+            <div class="system-health">
+                <span class="status-dot"></span>
+                All Local Systems Operational • antiX Verified
+            </div>
+            <div class="footer-links">
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="#docs">Documentation</a>
+                <a href="#legal">Security Policy</a>
+                <a href="#legal">Legal Terms</a>
+                <a href="mailto:bjr.xai@gmail.com">Contact Founder</a>
+            </div>
+            <p>© 2026 Zephyron AI. All Rights Reserved. Zephyron AI is a registered proprietary trademark.</p>
+            <p style="color: var(--text-dim); font-size: 0.8rem;">Founder Direct Contact: bjr.xai@gmail.com</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT ENGINE -->
+    <script>
+        (function() {
+            // =====================================================================
+            // 1. TERMINAL LOG SIMULATOR
+            // =====================================================================
+            const terminalLogs = [
+                { text: '[INIT] Booting Zephyron AI Core Engine...', className: 'log-cyan' },
+                { text: '[CHECK] Detecting antiX Linux environment... OK (sysvinit active)', className: 'log-gray' },
+                { text: '[OLLAMA] Local IPC connection established at http://localhost:11434', className: 'log-cyan' },
+                { text: '[MODEL] DeepSeek-R1 8B quantized weights loaded into memory', className: 'log-purple' },
+                { text: '[VECTOR] ChromaDB SQLite local store mounted at ~/.local/share/zephyron/chroma', className: 'log-gray' },
+                { text: '[GUI] Launching CustomTkinter Dark Cyberpunk UI (RAM: 84.2 MB)', className: 'log-cyan' },
+                { text: '[STATUS] System Ready. 100% Offline Mode Active.', className: 'log-success' }
+            ];
+
+            const terminalOutput = document.getElementById('terminal-output');
+            let logIndex = 0;
+
+            function renderNextLog() {
+                if (logIndex < terminalLogs.length) {
+                    const log = terminalLogs[logIndex];
+                    const line = document.createElement('div');
+                    line.className = log.className;
+                    line.textContent = log.text;
+                    terminalOutput.appendChild(line);
+                    logIndex++;
+                    setTimeout(renderNextLog, 350);
+                }
+            }
+
+            window.addEventListener('DOMContentLoaded', renderNextLog);
+
+            // =====================================================================
+            // 2. TAB SWITCHING ENGINE
+            // =====================================================================
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabPanels = document.querySelectorAll('.tab-content');
+
+            function switchTab(tabId) {
+                tabButtons.forEach(btn => {
+                    btn.classList.remove('active');
+                    btn.setAttribute('aria-selected', 'false');
+                });
+                tabPanels.forEach(panel => {
+                    panel.classList.remove('active');
+                });
+
+                const activeButton = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+                if (activeButton) {
+                    activeButton.classList.add('active');
+                    activeButton.setAttribute('aria-selected', 'true');
+                }
+                const activePanel = document.getElementById(tabId);
+                if (activePanel) {
+                    activePanel.classList.add('active');
+                }
+            }
+
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+                    switchTab(targetTab);
+                });
+            });
+
+            // =====================================================================
+            // 3. COPY-TO-CLIPBOARD CONTROLLER
+            // =====================================================================
+            const copyButtons = document.querySelectorAll('.copy-btn');
+
+            copyButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const codeBox = this.closest('.code-box');
+                    if (!codeBox) return;
+                    const codeElement = codeBox.querySelector('code');
+                    if (!codeElement) return;
+                    
+                    const codeText = codeElement.innerText.replace(/\n\s+/g, '\n').trim();
+                    
+                    navigator.clipboard.writeText(codeText).then(() => {
+                        const originalText = this.innerText;
+                        this.innerText = 'Copied!';
+                        this.classList.add('copied');
+                        
+                        setTimeout(() => {
+                            this.innerText = originalText;
+                            this.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => {
+                        console.error('Failed to copy: ', err);
+                        const textArea = document.createElement('textarea');
+                        textArea.value = codeText;
+                        document.body.appendChild(textArea);
+                        textArea.select();
+                        try {
+                            document.execCommand('copy');
+                            this.innerText = 'Copied!';
+                            this.classList.add('copied');
+                            setTimeout(() => {
+                                this.innerText = originalText;
+                                this.classList.remove('copied');
+                            }, 2000);
+                        } catch (fallbackErr) {
+                            this.innerText = 'Failed';
+                        }
+                        document.body.removeChild(textArea);
+                    });
+                });
+            });
+
+            // =====================================================================
+            // 4. SMOOTH SCROLL ROUTER
+            // =====================================================================
+            const allAnchorLinks = document.querySelectorAll('a[href^="#"]');
+            allAnchorLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    const targetId = this.getAttribute('href');
+                    if (targetId === '#') return;
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        e.preventDefault();
+                        targetElement.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                        history.pushState(null, null, targetId);
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
