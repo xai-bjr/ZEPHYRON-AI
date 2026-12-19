@@ -26,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     search = commands.add_parser("search", help="Search the local document index")
     search.add_argument("query")
     search.add_argument("--limit", type=int, default=5)
+    search.add_argument("--source", type=Path, help="Restrict search to a file or directory")
 
     ask = commands.add_parser("ask", help="Ask your local Ollama model about indexed documents")
     ask.add_argument("question")
@@ -40,6 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands.add_parser("gui", help="Open the local desktop application")
     commands.add_parser("sources", help="List documents stored in the local index")
+    rebuild = commands.add_parser("rebuild", help="Re-index a path and remove stale entries in that scope")
+    rebuild.add_argument("path", type=Path)
+    history = commands.add_parser("history", help="View or clear local conversation history")
+    history.add_argument("--clear", action="store_true", help="Delete the saved local conversation history")
     remove = commands.add_parser("remove", help="Remove a document from the local index")
     remove.add_argument("path", type=Path)
 
@@ -63,7 +68,10 @@ def answer(kb: KnowledgeBase, question: str, model: str, url: str, top_k: int) -
     if not passages:
         print("No matching passages. Ingest documents first.", file=sys.stderr)
         return 2
-    print("\n" + ask_ollama(question, passages, model=model, base_url=url) + "\n")
+    response = ask_ollama(question, passages, model=model, base_url=url)
+    kb.save_message("user", question)
+    kb.save_message("assistant", response)
+    print("\n" + response + "\n")
     print("Sources:")
     for index, item in enumerate(passages, start=1):
         print(f"  [Source {index}] {item.path} — chunk {item.chunk_index + 1}")
@@ -84,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1 if counts["errors"] else 0
 
             if args.command == "search":
-                show_results(kb.search(args.query, args.limit), args.query)
+                show_results(kb.search(args.query, args.limit, source=args.source), args.query)
                 return 0
 
             if args.command == "ask":
@@ -117,6 +125,27 @@ def main(argv: list[str] | None = None) -> int:
                     ) from exc
                 return 0
 
+            if args.command == "rebuild":
+                counts = kb.rebuild_path(args.path)
+                print(
+                    f"Rebuild: {counts['indexed']} indexed, {counts['unchanged']} unchanged, "
+                    f"{counts['removed']} stale entries removed, {counts['errors']} error(s)."
+                )
+                return 1 if counts["errors"] else 0
+
+            if args.command == "history":
+                if args.clear:
+                    removed = kb.clear_history()
+                    print(f"Deleted {removed} saved message(s) from local history.")
+                    return 0
+                messages = kb.get_history()
+                if not messages:
+                    print("No saved conversation history.")
+                    return 0
+                for item in messages:
+                    print(f"[{item['created_at']}] {item['role'].upper()}\n{item['content']}\n")
+                return 0
+
             if args.command == "sources":
                 documents = kb.list_documents()
                 if not documents:
@@ -143,6 +172,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Documents: {stats['documents']}")
                 print(f"Text chunks: {stats['chunks']}")
                 print(f"Search engine: {stats['search_engine']}")
+                print(f"Saved chat messages: {stats['chat_messages']}")
                 print("Model endpoint: loopback Ollama only; redirects are disabled")
                 return 0
 

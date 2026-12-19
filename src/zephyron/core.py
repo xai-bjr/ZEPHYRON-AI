@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-SUPPORTED = {".txt", ".md", ".markdown", ".rst", ".csv", ".log", ".pdf"}
+SUPPORTED = {".txt", ".md", ".markdown", ".rst", ".csv", ".log", ".pdf", ".docx", ".html", ".htm"}
 DEFAULT_MODEL = "llama3.2:1b"
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 MAX_FILE_BYTES = 25 * 1024 * 1024
@@ -37,7 +37,7 @@ def default_database_path() -> Path:
 
 
 def chunk_text(text: str, max_chars: int = 1200, overlap: int = 180) -> list[str]:
-    """Split text into overlapping chunks without cutting words where practical."""
+    """Split text into overlapping chunks, preferring paragraph boundaries."""
     if max_chars < 100:
         raise ValueError("max_chars must be at least 100")
     if overlap < 0 or overlap >= max_chars:
@@ -45,27 +45,38 @@ def chunk_text(text: str, max_chars: int = 1200, overlap: int = 180) -> list[str
     text = text.replace("\x00", " ").strip()
     if not text:
         return []
+
     chunks: list[str] = []
     start = 0
     while start < len(text):
         end = min(start + max_chars, len(text))
         if end < len(text):
-            boundary = text.rfind(" ", start, end)
-            if boundary > start + max_chars // 2:
-                end = boundary
+            paragraph_boundary = text.rfind("\n\n", start, end)
+            word_boundary = text.rfind(" ", start, end)
+            if paragraph_boundary > start + max_chars // 3:
+                end = paragraph_boundary
+            elif word_boundary > start + max_chars // 2:
+                end = word_boundary
+
         part = text[start:end].strip()
         if part:
             chunks.append(part)
         if end >= len(text):
             break
+
         next_start = max(start + 1, end - overlap)
-        boundary = text.find(" ", next_start, min(next_start + 80, len(text)))
-        start = boundary + 1 if boundary >= 0 else next_start
+        paragraph_start = text.find("\n\n", next_start, min(next_start + 100, len(text)))
+        word_start = text.find(" ", next_start, min(next_start + 80, len(text)))
+        if paragraph_start >= 0 and (word_start < 0 or paragraph_start <= word_start):
+            start = paragraph_start + 2
+        else:
+            start = word_start + 1 if word_start >= 0 else next_start
     return chunks
 
 
 def extract_text(path: Path, raw: bytes) -> str:
-    if path.suffix.lower() == ".pdf":
+    suffix = path.suffix.lower()
+    if suffix == ".pdf":
         try:
             from pypdf import PdfReader
         except ImportError as exc:
@@ -74,7 +85,10 @@ def extract_text(path: Path, raw: bytes) -> str:
             ) from exc
         from io import BytesIO
 
-        reader = PdfReader(BytesIO(raw), strict=False)
+        try:
+            reader = PdfReader(BytesIO(raw), strict=False)
+        except Exception as exc:
+            raise ValueError(f"Could not read PDF document: {type(exc).__name__}") from exc
         pages: list[str] = []
         for page_number, page in enumerate(reader.pages, start=1):
             try:
@@ -82,10 +96,73 @@ def extract_text(path: Path, raw: bytes) -> str:
             except Exception as exc:
                 value = f"[Text extraction failed on PDF page {page_number}: {type(exc).__name__}]"
             if value.strip():
-                pages.append(value)
+                pages.append(f"[Page {page_number}]\n{value.strip()}")
         return "\n\n".join(pages)
-    return raw.decode("utf-8-sig", errors="replace")
 
+    if suffix in {".html", ".htm"}:
+        from html.parser import HTMLParser
+
+        class VisibleTextParser(HTMLParser):
+            BLOCK_TAGS = {
+                "address", "article", "blockquote", "br", "div", "dl", "dt", "dd",
+                "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr",
+                "li", "main", "ol", "p", "pre", "section", "table", "tr", "ul",
+            }
+
+            def __init__(self):
+                super().__init__(convert_charrefs=True)
+                self.parts: list[str] = []
+                self.hidden: list[str] = []
+
+            def handle_starttag(self, tag, attrs):
+                if tag in {"script", "style", "noscript", "svg"}:
+                    self.hidden.append(tag)
+                if not self.hidden and tag in self.BLOCK_TAGS:
+                    self.parts.append("\n")
+
+            def handle_endtag(self, tag):
+                if self.hidden and tag == self.hidden[-1]:
+                    self.hidden.pop()
+                if not self.hidden and tag in self.BLOCK_TAGS:
+                    self.parts.append("\n")
+
+            def handle_data(self, data):
+                if not self.hidden and data.strip():
+                    self.parts.append(data.strip())
+
+        parser = VisibleTextParser()
+        parser.feed(raw.decode("utf-8-sig", errors="replace"))
+        parser.close()
+        return re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", "\n".join(parser.parts)).strip()
+
+    if suffix == ".docx":
+        try:
+            from docx import Document
+        except ImportError as exc:
+            raise RuntimeError(
+                "DOCX support is optional. Install it with: pip install 'zephyron-ai[office]'"
+            ) from exc
+        from io import BytesIO
+
+        try:
+            document = Document(BytesIO(raw))
+        except Exception as exc:
+            raise ValueError(f"Could not read DOCX document: {type(exc).__name__}") from exc
+
+        parts: list[str] = []
+        for block in document.iter_inner_content():
+            if hasattr(block, "text"):
+                value = block.text.strip()
+                if value:
+                    parts.append(value)
+            else:
+                for row in block.rows:
+                    cells = [cell.text.strip().replace("\n", " / ") for cell in row.cells]
+                    if any(cells):
+                        parts.append(" | ".join(cells))
+        return "\n\n".join(parts)
+
+    return raw.decode("utf-8-sig", errors="replace")
 
 def validate_local_ollama_url(base_url: str) -> str:
     """Accept only credential-free HTTP(S) URLs pointing directly to loopback."""
@@ -143,6 +220,15 @@ class KnowledgeBase:
                 UNIQUE(document_id, ordinal)
             );
             CREATE INDEX IF NOT EXISTS idx_chunks_document ON chunks(document_id);
+            CREATE TABLE IF NOT EXISTS chat_history (
+                id INTEGER PRIMARY KEY,
+                conversation_id TEXT NOT NULL DEFAULT 'default',
+                role TEXT NOT NULL CHECK(role IN ('user', 'assistant', 'system')),
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_chat_history_conversation
+                ON chat_history(conversation_id, id);
             """
         )
 
@@ -224,6 +310,55 @@ class KnowledgeBase:
                 print(f"[skip] {candidate}: {exc}")
         return counts
 
+    def rebuild_path(self, target: Path | str) -> dict[str, int]:
+        """Re-index a file or directory and remove stale entries under that scope."""
+        path = Path(target).expanduser().resolve()
+        if not path.exists():
+            raise FileNotFoundError(f"Path does not exist: {path}")
+
+        if path.is_file():
+            counts = {"indexed": 0, "unchanged": 0, "errors": 0, "removed": 0}
+            try:
+                changed = self.index_file(path)
+                counts["indexed" if changed else "unchanged"] += 1
+            except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+                counts["errors"] += 1
+                print(f"[skip] {path}: {exc}")
+            return counts
+
+        if not path.is_dir():
+            raise ValueError(f"Not a regular file or directory: {path}")
+
+        candidates = sorted(
+            item for item in path.rglob("*")
+            if item.is_file() and not item.is_symlink() and item.suffix.lower() in SUPPORTED
+        )
+        counts = {"indexed": 0, "unchanged": 0, "errors": 0, "removed": 0}
+        current_paths = {str(item.resolve()) for item in candidates}
+        for candidate in candidates:
+            try:
+                changed = self.index_file(candidate)
+                counts["indexed" if changed else "unchanged"] += 1
+            except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+                counts["errors"] += 1
+                print(f"[skip] {candidate}: {exc}")
+
+        if counts["errors"] == 0:
+            root_prefix = str(path).rstrip(os.sep) + os.sep
+            rows = self.connection.execute("SELECT path FROM documents").fetchall()
+            stale = [
+                str(row["path"]) for row in rows
+                if str(row["path"]).startswith(root_prefix)
+                and str(row["path"]) not in current_paths
+            ]
+            with self.connection:
+                for stale_path in stale:
+                    cursor = self.connection.execute(
+                        "DELETE FROM documents WHERE path = ?", (stale_path,)
+                    )
+                    counts["removed"] += cursor.rowcount
+        return counts
+
     def list_documents(self) -> list[dict[str, object]]:
         """Return indexed document metadata without reading source files."""
         rows = self.connection.execute(
@@ -253,7 +388,9 @@ class KnowledgeBase:
             cursor = self.connection.execute("DELETE FROM documents WHERE path = ?", (path,))
         return cursor.rowcount > 0
 
-    def search(self, query: str, limit: int = 5) -> list[SearchResult]:
+    def search(
+        self, query: str, limit: int = 5, source: Path | str | None = None
+    ) -> list[SearchResult]:
         """Rank matching passages with BM25; this is lexical, not vector search."""
         if not 1 <= limit <= 50:
             raise ValueError("limit must be between 1 and 50")
@@ -268,6 +405,13 @@ class KnowledgeBase:
             JOIN documents d ON d.id = c.document_id
             """
         ).fetchall()
+        if source is not None:
+            source_path = str(Path(source).expanduser().resolve())
+            source_prefix = source_path.rstrip(os.sep) + os.sep
+            rows = [
+                row for row in rows
+                if str(row["path"]) == source_path or str(row["path"]).startswith(source_prefix)
+            ]
         if not rows:
             return []
 
@@ -313,14 +457,66 @@ class KnowledgeBase:
             key=lambda item: (-item.score, item.path.casefold(), item.chunk_index),
         )[:limit]
 
+    def save_message(
+        self, role: str, content: str, conversation_id: str = "default"
+    ) -> int:
+        """Persist one local conversation message."""
+        if role not in {"user", "assistant", "system"}:
+            raise ValueError("Message role must be user, assistant, or system")
+        if not content.strip():
+            raise ValueError("Message content cannot be empty")
+        if len(content) > 200_000:
+            raise ValueError("Message exceeds the 200,000 character safety limit")
+        if not conversation_id.strip() or len(conversation_id) > 128:
+            raise ValueError("Conversation ID must contain 1–128 characters")
+        with self.connection:
+            cursor = self.connection.execute(
+                "INSERT INTO chat_history(conversation_id, role, content, created_at) VALUES (?, ?, ?, ?)",
+                (conversation_id, role, content.strip(), datetime.now(timezone.utc).isoformat()),
+            )
+        return int(cursor.lastrowid)
+
+    def get_history(
+        self, conversation_id: str = "default", limit: int = 200
+    ) -> list[dict[str, str]]:
+        if not 1 <= limit <= 1000:
+            raise ValueError("History limit must be between 1 and 1000")
+        rows = self.connection.execute(
+            """
+            SELECT role, content, created_at FROM (
+                SELECT id, role, content, created_at
+                FROM chat_history
+                WHERE conversation_id = ?
+                ORDER BY id DESC
+                LIMIT ?
+            )
+            ORDER BY id ASC
+            """,
+            (conversation_id, limit),
+        ).fetchall()
+        return [
+            {"role": str(row["role"]), "content": str(row["content"]), "created_at": str(row["created_at"])}
+            for row in rows
+        ]
+
+    def clear_history(self, conversation_id: str = "default") -> int:
+        """Delete local conversation history for the selected conversation only."""
+        with self.connection:
+            cursor = self.connection.execute(
+                "DELETE FROM chat_history WHERE conversation_id = ?", (conversation_id,)
+            )
+        return cursor.rowcount
+
     def stats(self) -> dict[str, object]:
         docs = self.connection.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
         chunks = self.connection.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+        messages = self.connection.execute("SELECT COUNT(*) FROM chat_history").fetchone()[0]
         return {
             "database": str(self.database_path),
             "documents": int(docs),
             "chunks": int(chunks),
             "search_engine": "BM25 lexical",
+            "chat_messages": int(messages),
         }
 
 

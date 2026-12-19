@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zephyron-ai"
-version = "0.3.0"
+version = "0.4.0"
 description = "A local-first document assistant with CLI and desktop interface"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,6 +24,8 @@ dependencies = []
 
 [project.optional-dependencies]
 pdf = ["pypdf>=5,<7"]
+office = ["python-docx>=1.1,<2"]
+all-documents = ["pypdf>=5,<7", "python-docx>=1.1,<2"]
 
 [project.scripts]
 zephyron = "zephyron.cli:main"

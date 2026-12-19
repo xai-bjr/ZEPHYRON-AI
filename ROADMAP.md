@@ -18,35 +18,40 @@ Roadmap items describe intended work, not shipped functionality. Priorities may 
 - [x] Remove a document and its chunks from the index
 - [x] Disable Ollama HTTP redirects and bound request/response handling
 - [x] Add tests for ranking, source management, and redirect blocking
-- [ ] Add reproducible PDF fixtures and extraction tests
-- [ ] Add DOCX and HTML ingestion as optional extras
-- [ ] Improve chunking for headings, tables, and page boundaries
-- [ ] Add metadata filters and an index rebuild command
-- [ ] Add retrieval evaluation fixtures and quality measurements
+- [x] Add PDF extraction regression tests
+- [x] Add DOCX and HTML ingestion
+- [x] Prefer paragraph boundaries during chunking
+- [x] Add file/directory search filters and safe index rebuild
+- [x] Add deterministic retrieval-quality regression evaluation
 
-## Milestone 0.3 — desktop experience (in progress)
+## Milestone 0.3 — desktop experience
 
 - [x] Basic Tkinter desktop window
 - [x] Index folders and individual files from the desktop
 - [x] Browse and remove indexed sources
 - [x] Search passages and ask the local Ollama model
-- [ ] Add conversation history with explicit local retention controls
+- [x] Store conversation history locally with an explicit clear control
 - [ ] Improve accessibility, keyboard navigation, and error presentation
 - [ ] Add automated GUI interaction tests and usability review
 
-## Milestone 0.4 — deployment and platform validation
+## Milestone 0.4 — reliable beta preparation (in progress)
 
-- [ ] Create a reproducible installation method
-- [ ] Test on antiX and selected Debian/Void environments
-- [ ] Validate sysvinit/runit/OpenRC behavior before claiming support
-- [ ] Measure idle memory, indexing performance, and model resource use
+- [x] Optional dependency groups for PDF and DOCX support
+- [x] CI installs optional parsers and runs extraction/retrieval tests
+- [ ] Create a reproducible installation method and desktop launcher
+- [ ] Test on the actual target Linux machine
+- [ ] Validate antiX and selected Debian/Void environments
+- [ ] Measure memory use and indexing performance
 - [ ] Publish reproducible test reports and release artifacts
+- [ ] Backup and migration workflow for the local database
+- [ ] Complete a threat model and deeper security review
 
 ## Later research
 
 - [ ] Optional local embeddings and vector retrieval
 - [ ] Hybrid lexical + semantic retrieval and reranking
-- [ ] Backup, migration, and deletion controls
-- [ ] Threat model and independent security review
+- [ ] Advanced model management and availability checks
+- [ ] Multi-conversation management and export controls
+- [ ] Independent security review
 
 Cloud inference, remote sync, encryption at rest, enterprise controls, and compliance claims are not part of the current implementation. They require explicit architecture and security decisions before development.

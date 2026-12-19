@@ -22,13 +22,13 @@
 <h1>Your documents.<br>On your machine.</h1>
 <p>Zephyron AI is a lightweight local document assistant. It indexes your files locally, finds relevant passages, and can send those passages to a language model running on your own computer.</p>
 <div class="actions"><a class="btn" href="#quickstart">Get started</a><a class="btn secondary" href="https://github.com/xai-bjr/ZEPHYRON-AI">Explore the code</a></div>
-<div class="notice"><strong>Development status:</strong> 0.3.0 alpha — working CLI prototype with BM25 lexical ranking and source management. A basic Tkinter desktop interface is available; there is no packaged installer, background service, or certified distribution support yet.</div>
+<div class="notice"><strong>Development status:</strong> 0.4.0 alpha — working CLI and desktop alpha with BM25 lexical retrieval, document management, and local conversation history. A basic Tkinter desktop interface is available; there is no packaged installer, background service, or certified distribution support yet.</div>
 </section>
-<section class="shell section" id="features"><div class="eyebrow">What works in 0.3.0</div><h2>A small, local foundation</h2><div class="grid">
-<article class="card"><span class="tag">Available</span><h3>Document indexing</h3><p>Index TXT, Markdown, reStructuredText, CSV, and log files. PDF extraction is optional. Use the desktop window to add files and folders.</p></article>
-<article class="card"><span class="tag">Available</span><h3>Local search</h3><p>Store text chunks in SQLite, rank passages with BM25, list indexed sources, and remove documents from the index.</p></article>
+<section class="shell section" id="features"><div class="eyebrow">What works in 0.4.0</div><h2>A small, local foundation</h2><div class="grid">
+<article class="card"><span class="tag">Available</span><h3>Document indexing</h3><p>Index TXT, Markdown, reStructuredText, CSV, log, HTML, and DOCX files. PDF and DOCX parsers are optional extras. HTML parsing uses the standard library.</p></article>
+<article class="card"><span class="tag">Available</span><h3>Local search</h3><p>Store and search text chunks in SQLite with BM25 ranking, source filters, safe rebuild, and stale-entry cleanup.</p></article>
 <article class="card"><span class="tag">Available</span><h3>Local model Q&amp;A</h3><p>Use Ollama on loopback only. Answers include references to retrieved file passages.</p></article>
-</div><p class="muted">Search is BM25-ranked lexical retrieval, not semantic or vector search. The early desktop UI includes source management, search, and local-model Q&A. Model-generated answers can be wrong and should be checked against source documents.</p></section>
+</div><p class="muted">Search is BM25-ranked lexical retrieval, not semantic or vector search. The desktop UI includes source management, search, local-model Q&A, and locally saved conversation history. Model-generated answers can be wrong and should be checked against source documents.</p></section>
 <section class="shell section" id="quickstart"><div class="eyebrow">Run from source</div><h2>Quick start</h2><div class="code">git clone https://github.com/xai-bjr/ZEPHYRON-AI.git
 cd ZEPHYRON-AI
 python -m venv .venv
@@ -39,13 +39,18 @@ python -m pip install -e .
 # Index a folder and search it
 zephyron ingest ~/Documents/knowledge
 zephyron search "network security"
+zephyron search "network security" --source ~/Documents/knowledge
+zephyron rebuild ~/Documents/knowledge
 zephyron gui
+
+# Clear saved local conversation history
+zephyron history --clear
 
 # Optional: connect a local Ollama model
 ollama serve
 ollama pull llama3.2:1b
 zephyron ask "What do my notes say about network security?"</div><p class="muted">Requires Python 3.10+. Install PDF support with <code>python -m pip install -e '.[pdf]'</code>. On Windows PowerShell, activate with <code>.venv\Scripts\Activate.ps1</code>.</p></section>
-<section class="shell section" id="roadmap"><div class="eyebrow">Planned, not shipped</div><h2>Development roadmap</h2><div class="card"><ul class="roadmap"><li><strong>0.1</strong> — CLI, SQLite indexing, local search, loopback Ollama integration (complete).</li><li><strong>0.2</strong> — BM25 lexical ranking, source listing/removal and safer local model requests; PDF fixtures and retrieval evaluation remain in progress.</li><li><strong>0.3</strong> — Lightweight desktop interface and conversation history.</li><li><strong>0.4</strong> — Reproducible packaging and validation on selected Linux distributions.</li></ul></div></section>
+<section class="shell section" id="roadmap"><div class="eyebrow">Planned, not shipped</div><h2>Development roadmap</h2><div class="card"><ul class="roadmap"><li><strong>0.1</strong> — CLI, SQLite indexing, local search, loopback Ollama integration (complete).</li><li><strong>0.2</strong> — BM25 ranking, source filters/rebuild, PDF/DOCX/HTML support, retrieval evaluation, and local conversation history.</li><li><strong>0.3</strong> — Desktop indexing, search, source management, local Q&amp;A, and saved history.</li><li><strong>0.4</strong> — Reproducible packaging, target-hardware validation, and platform-specific reports.</li></ul></div></section>
 <section class="shell section"><div class="eyebrow">Responsible engineering</div><h2>Privacy and limits</h2><p class="muted">The index is stored locally but is not encrypted by this prototype. The app has no telemetry or cloud inference. For model-powered answers, retrieved text is sent to your local Ollama service. Documents are untrusted input; prompt-injection risks remain. Do not use this alpha build as the sole control for regulated or safety-critical workflows.</p><div class="actions"><a class="btn secondary" href="docs/ARCHITECTURE.md">Architecture</a><a class="btn secondary" href="docs/SECURITY.md">Security policy</a><a class="btn secondary" href="ROADMAP.md">Full roadmap</a><a class="btn secondary" href="CONTRIBUTING.md">Contribute</a></div></section>
 </main>
 <footer><div class="shell">© 2026 Zephyron AI · An early-stage project by TechValorPK · <a href="https://github.com/xai-bjr/ZEPHYRON-AI">GitHub repository</a></div></footer>

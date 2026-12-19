@@ -20,6 +20,19 @@ class CliParserTests(unittest.TestCase):
         self.assertEqual(remove.command, "remove")
         self.assertEqual(str(remove.path), "old-notes.md")
 
+    def test_rebuild_and_history_commands_are_available(self):
+        rebuild = build_parser().parse_args(["rebuild", "./documents"])
+        history = build_parser().parse_args(["history", "--clear"])
+        self.assertEqual(rebuild.command, "rebuild")
+        self.assertEqual(str(rebuild.path), "documents")
+        self.assertEqual(history.command, "history")
+        self.assertTrue(history.clear)
+
+    def test_search_accepts_source_filter(self):
+        search = build_parser().parse_args(["search", "network", "--source", "./docs"])
+        self.assertEqual(search.command, "search")
+        self.assertEqual(search.source.name, "docs")
+
 
 if __name__ == "__main__":
     unittest.main()

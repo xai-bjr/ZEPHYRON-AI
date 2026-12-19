@@ -68,6 +68,8 @@ class ZephyronDesktop:
         self.add_files_button.pack(side="left", padx=7)
         self.refresh_button = ttk.Button(toolbar, text="Refresh sources", command=self.refresh_sources)
         self.refresh_button.pack(side="left", padx=7)
+        self.rebuild_button = ttk.Button(toolbar, text="Rebuild index", command=self.rebuild_folder)
+        self.rebuild_button.pack(side="left", padx=7)
 
         content = ttk.Panedwindow(outer, orient=tk.HORIZONTAL)
         content.pack(fill="both", expand=True)
@@ -132,6 +134,18 @@ class ZephyronDesktop:
         self.ask_button = ttk.Button(ask_row, text="Ask Ollama", command=self.ask)
         self.ask_button.pack(side="left")
         self.ask_output = self._text_area(ask_tab)
+
+        history_tab = ttk.Frame(self.notebook, padding=12)
+        self.notebook.add(history_tab, text="History")
+        history_toolbar = ttk.Frame(history_tab)
+        history_toolbar.pack(fill="x", pady=(0, 10))
+        ttk.Label(history_toolbar, text="Conversation saved locally on this device").pack(side="left")
+        self.clear_history_button = ttk.Button(
+            history_toolbar, text="Clear history", command=self.clear_history
+        )
+        self.clear_history_button.pack(side="right")
+        self.history_output = self._text_area(history_tab)
+
 
         self.status_var = tk.StringVar(value="Ready · local index")
         status = ttk.Label(outer, textvariable=self.status_var, style="Muted.TLabel")
@@ -198,7 +212,9 @@ class ZephyronDesktop:
             self.add_folder_button,
             self.add_files_button,
             self.refresh_button,
+            self.rebuild_button,
             self.remove_button,
+            self.clear_history_button,
             self.search_button,
             self.ask_button,
         ):
@@ -271,12 +287,33 @@ class ZephyronDesktop:
 
         self._run_task("Indexing selected files", task, done)
 
+    def rebuild_folder(self) -> None:
+        from tkinter import filedialog
+
+        selected = filedialog.askdirectory(parent=self.root, title="Choose a folder to rebuild")
+        if not selected:
+            return
+
+        def task():
+            with self._open_database() as kb:
+                return kb.rebuild_path(selected)
+
+        def done(counts):
+            self.status_var.set(
+                f"Rebuild complete · {counts['indexed']} indexed · "
+                f"{counts['removed']} stale removed · {counts['errors']} errors"
+            )
+            self.refresh_sources()
+
+        self._run_task("Rebuilding selected index", task, done)
+
     def refresh_sources(self) -> None:
         def task():
             with self._open_database() as kb:
-                return kb.list_documents()
+                return kb.list_documents(), kb.get_history()
 
-        def done(documents):
+        def done(result):
+            documents, history = result
             for item in self.source_tree.get_children():
                 self.source_tree.delete(item)
             self.source_rows.clear()
@@ -292,9 +329,42 @@ class ZephyronDesktop:
                     text=Path(path).name or path,
                     values=(document["chunks"], marker),
                 )
+            self._render_history(history)
             self.status_var.set(f"{len(documents)} indexed source(s)")
 
         self._run_task("Refreshing source library", task, done)
+
+
+    def _render_history(self, messages) -> None:
+        if not messages:
+            self._write(self.history_output, "No saved conversation history yet.")
+            return
+        blocks = []
+        for item in messages:
+            blocks.append(
+                f"{item['created_at']}  ·  {item['role'].upper()}\n{item['content']}"
+            )
+        self._write(self.history_output, "\n\n" + ("-" * 72 + "\n\n").join(blocks))
+
+    def clear_history(self) -> None:
+        from tkinter import messagebox
+
+        if not messagebox.askyesno(
+            "Clear local history",
+            "Delete the saved conversation history from this device?",
+            parent=self.root,
+        ):
+            return
+
+        def task():
+            with self._open_database() as kb:
+                return kb.clear_history()
+
+        def done(count):
+            self._render_history([])
+            self.status_var.set(f"Deleted {count} saved message(s).")
+
+        self._run_task("Clearing local history", task, done)
 
     def remove_selected(self) -> None:
         from tkinter import messagebox
@@ -363,15 +433,20 @@ class ZephyronDesktop:
             if not passages:
                 raise RuntimeError("No matching source passages. Index documents first or try another question.")
             answer = ask_ollama(question, passages, model=model, base_url=url)
-            return answer, passages
+            with self._open_database() as kb:
+                kb.save_message("user", question)
+                kb.save_message("assistant", answer)
+                history = kb.get_history()
+            return answer, passages, history
 
         def done(result):
-            answer, passages = result
+            answer, passages, history = result
             sources = "\n".join(
                 f"[Source {i}] {hit.path} · chunk {hit.chunk_index + 1}"
                 for i, hit in enumerate(passages, start=1)
             )
             self._write(self.ask_output, f"{answer}\n\nSources\n-------\n{sources}")
+            self._render_history(history)
 
         self._run_task("Asking local Ollama model", task, done)
 
