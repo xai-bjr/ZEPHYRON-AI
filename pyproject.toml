@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zephyron-ai"
-version = "0.2.0"
-description = "A local-first document assistant for Linux"
+version = "0.3.0"
+description = "A local-first document assistant with CLI and desktop interface"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "TechValorPK" }]

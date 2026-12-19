@@ -24,12 +24,15 @@ Roadmap items describe intended work, not shipped functionality. Priorities may 
 - [ ] Add metadata filters and an index rebuild command
 - [ ] Add retrieval evaluation fixtures and quality measurements
 
-## Milestone 0.3 — desktop experience
+## Milestone 0.3 — desktop experience (in progress)
 
-- [ ] Design a lightweight desktop UI after validating the CLI workflow
-- [ ] Add document-library and indexing progress views
+- [x] Basic Tkinter desktop window
+- [x] Index folders and individual files from the desktop
+- [x] Browse and remove indexed sources
+- [x] Search passages and ask the local Ollama model
 - [ ] Add conversation history with explicit local retention controls
-- [ ] Add accessible keyboard navigation and packaging tests
+- [ ] Improve accessibility, keyboard navigation, and error presentation
+- [ ] Add automated GUI interaction tests and usability review
 
 ## Milestone 0.4 — deployment and platform validation
 

@@ -38,6 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
     chat.add_argument("--ollama-url", default=os.environ.get("ZEPHYRON_OLLAMA_URL", DEFAULT_OLLAMA_URL))
     chat.add_argument("--top-k", type=int, default=5)
 
+    commands.add_parser("gui", help="Open the local desktop application")
     commands.add_parser("sources", help="List documents stored in the local index")
     remove = commands.add_parser("remove", help="Remove a document from the local index")
     remove.add_argument("path", type=Path)
@@ -104,6 +105,17 @@ def main(argv: list[str] | None = None) -> int:
                             answer(kb, question, args.model, args.ollama_url, args.top_k)
                         except (RuntimeError, ValueError) as exc:
                             print(f"Zephyron: {exc}", file=sys.stderr)
+
+            if args.command == "gui":
+                try:
+                    from .gui import launch
+                    launch(args.database)
+                except ImportError as exc:
+                    raise RuntimeError(
+                        "Tkinter is required for the desktop app. Install your OS package "
+                        "for python3-tk/python3-tkinter, then run `zephyron gui` again."
+                    ) from exc
+                return 0
 
             if args.command == "sources":
                 documents = kb.list_documents()

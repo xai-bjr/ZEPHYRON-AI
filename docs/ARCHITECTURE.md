@@ -1,29 +1,30 @@
 # Architecture
 
-## Current 0.2.0 alpha
+## Current 0.3.0 alpha
 
-Zephyron is a local-first command-line application with a small dependency footprint. Indexing and search work without an AI model.
+Zephyron is a local-first document assistant with a Python command-line interface and an early Tkinter desktop interface. Indexing and search work without an AI model.
 
 ```text
-User command
-    |
-    v
-CLI (argparse)
-    |
-    +---- ingest ----> safe file reader ----> chunker ----> SQLite database
-    |
-    +---- search ----> BM25 lexical ranker ----> source passages
-    |
-    +---- sources/remove ----> document metadata and cascading chunk deletion
-    |
-    +---- ask/chat --> BM25 retrieval ----> loopback-only Ollama /api/chat
+CLI / Tkinter desktop UI
+          |
+          v
+   Application operations
+          |
+          +---- ingest ----> safe file reader ----> chunker ----> SQLite
+          |
+          +---- search ----> BM25 lexical ranker ----> source passages
+          |
+          +---- sources/remove ----> document metadata and cascading chunk deletion
+          |
+          +---- ask/chat --> BM25 retrieval ----> loopback-only Ollama /api/chat
 ```
 
 ### Components
 
-- `src/zephyron/cli.py` exposes `ingest`, `search`, `ask`, `chat`, `sources`, `remove`, and `status`.
+- `src/zephyron/cli.py` exposes `ingest`, `search`, `ask`, `chat`, `gui`, `sources`, `remove`, and `status`.
+- `src/zephyron/gui.py` provides a basic desktop window for indexing, source listing/removal, local search, and Ollama Q&A. Long-running operations use worker threads; SQLite connections are opened inside the worker rather than shared across threads.
 - `src/zephyron/core.py` contains chunking, file extraction, the SQLite knowledge base, BM25 retrieval, and the Ollama HTTP client.
-- `tests/` exercises indexing, unchanged-file detection, re-indexing, ranking, source management, URL validation, and HTTP redirect behavior.
+- `tests/` covers indexing, re-indexing, ranking, source management, URL validation, redirect blocking, and CLI parsing.
 - `pyproject.toml` defines package metadata and the `zephyron` console entry point.
 
 ### Storage
@@ -32,7 +33,7 @@ The database contains a `documents` table (canonical path, SHA-256 digest, index
 
 The default database location follows the XDG data directory convention: `$XDG_DATA_HOME/zephyron/knowledge.sqlite3`, falling back to `~/.local/share/zephyron/knowledge.sqlite3`.
 
-The `sources` command lists indexed paths, chunk counts, timestamps, and whether the original file is still present. The `remove` command deletes the selected document record; SQLite's foreign-key cascade deletes its chunks. It does not delete the original file.
+The `sources` command and desktop library list indexed paths, chunk counts, timestamps, and whether the original file is still present. The `remove` command deletes the selected document record; SQLite's foreign-key cascade deletes its chunks. It does not delete the original file.
 
 ### File handling
 
@@ -46,4 +47,4 @@ These controls reduce accidental remote requests; they do not eliminate prompt i
 
 ## Deliberate non-goals in this milestone
 
-This release does not implement vector embeddings, semantic reranking, a cloud provider, a desktop GUI, background indexing, encrypted storage, an installer, a daemon, or init-system integration. Those features require separate design, tests, and platform validation.
+This release does not implement vector embeddings, semantic reranking, a cloud provider, conversation history, background indexing, encrypted storage, an installer, a daemon, or init-system integration. The desktop interface is a functional first pass and still needs accessibility, broader interaction testing, and usability refinement.

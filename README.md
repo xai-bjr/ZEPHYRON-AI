@@ -2,7 +2,7 @@
 
 **A local-first document assistant for Linux.** Zephyron indexes files on your machine, retrieves relevant passages from a local SQLite knowledge base, and can send those passages to a language model running on the same machine through [Ollama](https://ollama.com/).
 
-> **Project status — 0.2.0 alpha:** this repository now contains a functional command-line prototype. It is not yet a graphical desktop application, a system service, or a packaged installer. Linux distribution compatibility and hardware performance have not yet been benchmarked.
+> **Project status — 0.3.0 alpha:** this repository now contains a functional command-line application and a basic Tkinter desktop interface. It is not yet a system service or a packaged installer. Linux distribution compatibility and hardware performance have not yet been benchmarked.
 
 ## What works today
 
@@ -13,9 +13,10 @@
 - Re-index changed files without duplicating unchanged documents.
 - List indexed sources and their indexing status.
 - Remove a document and its chunks from the local index.
+- Use the basic Tk desktop interface to index folders, inspect sources, search passages, and ask a local model.
 - Run the automated test suite with Python's built-in `unittest` framework.
 
-Retrieval uses BM25-weighted lexical ranking; it is not semantic or vector search. Dense embeddings, reranking, a graphical interface, model management, cloud fallback, and encryption at rest are not implemented.
+Retrieval uses BM25-weighted lexical ranking; it is not semantic or vector search. Dense embeddings, reranking, conversation history, advanced model management, cloud fallback, and encryption at rest are not implemented. The Tk interface is an early functional shell, not a polished desktop release.
 
 ## Requirements
 
@@ -33,6 +34,8 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e .
 ```
+
+For the desktop interface, install Tkinter through your operating system's package manager if it is not already available. Then launch it with `zephyron gui`.
 
 For optional PDF support:
 
@@ -80,6 +83,7 @@ Inspect the local index:
 ```bash
 zephyron status
 zephyron sources
+zephyron gui
 
 # Remove one document from the index (the file itself is not deleted)
 zephyron remove ~/Documents/knowledge/old-notes.md

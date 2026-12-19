@@ -22,13 +22,13 @@
 <h1>Your documents.<br>On your machine.</h1>
 <p>Zephyron AI is a lightweight local document assistant. It indexes your files locally, finds relevant passages, and can send those passages to a language model running on your own computer.</p>
 <div class="actions"><a class="btn" href="#quickstart">Get started</a><a class="btn secondary" href="https://github.com/xai-bjr/ZEPHYRON-AI">Explore the code</a></div>
-<div class="notice"><strong>Development status:</strong> 0.2.0 alpha — working CLI prototype with BM25 lexical ranking and source management. No graphical desktop app, packaged installer, background service, or certified distribution support is available yet.</div>
+<div class="notice"><strong>Development status:</strong> 0.3.0 alpha — working CLI prototype with BM25 lexical ranking and source management. A basic Tkinter desktop interface is available; there is no packaged installer, background service, or certified distribution support yet.</div>
 </section>
-<section class="shell section" id="features"><div class="eyebrow">What works in 0.2.0</div><h2>A small, local foundation</h2><div class="grid">
-<article class="card"><span class="tag">Available</span><h3>Document indexing</h3><p>Index TXT, Markdown, reStructuredText, CSV and log files. PDF extraction is available as an optional extra.</p></article>
+<section class="shell section" id="features"><div class="eyebrow">What works in 0.3.0</div><h2>A small, local foundation</h2><div class="grid">
+<article class="card"><span class="tag">Available</span><h3>Document indexing</h3><p>Index TXT, Markdown, reStructuredText, CSV, and log files. PDF extraction is optional. Use the desktop window to add files and folders.</p></article>
 <article class="card"><span class="tag">Available</span><h3>Local search</h3><p>Store text chunks in SQLite, rank passages with BM25, list indexed sources, and remove documents from the index.</p></article>
 <article class="card"><span class="tag">Available</span><h3>Local model Q&amp;A</h3><p>Use Ollama on loopback only. Answers include references to retrieved file passages.</p></article>
-</div><p class="muted">Search is BM25-ranked lexical retrieval, not semantic or vector search. Model-generated answers can be wrong and should be checked against source documents.</p></section>
+</div><p class="muted">Search is BM25-ranked lexical retrieval, not semantic or vector search. The early desktop UI includes source management, search, and local-model Q&A. Model-generated answers can be wrong and should be checked against source documents.</p></section>
 <section class="shell section" id="quickstart"><div class="eyebrow">Run from source</div><h2>Quick start</h2><div class="code">git clone https://github.com/xai-bjr/ZEPHYRON-AI.git
 cd ZEPHYRON-AI
 python -m venv .venv
@@ -39,6 +39,7 @@ python -m pip install -e .
 # Index a folder and search it
 zephyron ingest ~/Documents/knowledge
 zephyron search "network security"
+zephyron gui
 
 # Optional: connect a local Ollama model
 ollama serve
