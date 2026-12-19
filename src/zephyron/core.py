@@ -93,7 +93,7 @@ def validate_local_ollama_url(base_url: str) -> str:
 
 
 class KnowledgeBase:
-    """Local SQLite document store with FTS5 and a lexical-search fallback."""
+    """Local SQLite document store with transparent lexical retrieval."""
 
     def __init__(self, database_path: Path | str | None = None) -> None:
         self.database_path = Path(database_path) if database_path else default_database_path()
