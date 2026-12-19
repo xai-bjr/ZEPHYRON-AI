@@ -51,8 +51,9 @@ This roadmap distinguishes implemented software from work that requires real-dev
 - [x] Python source and wheel build checks
 - [x] Release workflow for tagged GitHub releases
 - [x] Installation and operational documentation
-- [ ] Test installer and desktop entry on the user's target Linux desktop
-- [ ] Verify sdist/wheel installation on a clean machine
+- [x] Test installer, desktop entry, and data-preserving uninstaller in isolated Linux CI environment
+- [ ] Test installer and desktop entry on the user's actual Linux desktop
+- [x] Verify sdist/wheel installation in clean Python virtual environments
 
 ## Release gates — must be completed on real systems
 
@@ -63,4 +64,4 @@ This roadmap distinguishes implemented software from work that requires real-dev
 - [ ] Independent security review before handling sensitive documents
 - [ ] Add a license after the project owner chooses intended usage and redistribution terms
 
-The codebase now includes the planned first-release workflows, but the project is not production-ready until the release gates above are evidenced. Cloud inference, remote sync, encryption at rest, and enterprise/compliance claims remain out of scope.
+The first-release code and automated packaging gates are complete and CI-verified. Production readiness is still pending the actual target desktop/hardware, supported-distribution validation, performance measurements, and independent security review. Cloud inference, remote sync, encryption at rest, and enterprise/compliance claims remain out of scope.
