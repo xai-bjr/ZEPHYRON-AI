@@ -28,6 +28,23 @@ class CliParserTests(unittest.TestCase):
         self.assertEqual(history.command, "history")
         self.assertTrue(history.clear)
 
+    def test_model_semantic_and_backup_commands_are_available(self):
+        embed = build_parser().parse_args(["embed", "--model", "nomic-embed-text"])
+        pull = build_parser().parse_args(["pull-model", "llama3.2:1b"])
+        models = build_parser().parse_args(["models"])
+        backup = build_parser().parse_args(["backup", "snapshot.sqlite3"])
+        restore = build_parser().parse_args(["restore", "snapshot.sqlite3", "--yes"])
+        semantic = build_parser().parse_args(["search", "network", "--semantic-model", "nomic-embed-text"])
+        self.assertEqual(embed.command, "embed")
+        self.assertEqual(embed.model, "nomic-embed-text")
+        self.assertEqual(pull.command, "pull-model")
+        self.assertEqual(models.command, "models")
+        self.assertEqual(backup.command, "backup")
+        self.assertEqual(str(backup.destination), "snapshot.sqlite3")
+        self.assertEqual(restore.command, "restore")
+        self.assertTrue(restore.yes)
+        self.assertEqual(semantic.semantic_model, "nomic-embed-text")
+
     def test_search_accepts_source_filter(self):
         search = build_parser().parse_args(["search", "network", "--source", "./docs"])
         self.assertEqual(search.command, "search")

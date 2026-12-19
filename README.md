@@ -2,14 +2,17 @@
 
 **A local-first document assistant for Linux.** Zephyron indexes files on your machine, retrieves relevant passages from a local SQLite knowledge base, and can send those passages to a language model running on the same machine through [Ollama](https://ollama.com/).
 
-> **Project status — 0.4.0 alpha:** this repository now contains a functional command-line application and a first desktop interface with persistent local conversation history. It is not yet a system service or a packaged installer. Linux distribution compatibility and hardware performance have not yet been benchmarked.
+> **Project status — 0.5.0 alpha:** this repository now contains a functional command-line application and a first desktop interface with persistent local conversation history. A user-level Linux installer script is included, but there is no distro-native or signed binary package. Linux distribution compatibility and hardware performance have not yet been benchmarked.
 
 ## What works today
 
 - Index `.txt`, `.md`, `.markdown`, `.rst`, `.csv`, `.log`, `.html`, `.htm`, and `.docx` files into a local SQLite database.
 - Optional PDF extraction with `pypdf` and DOCX extraction with `python-docx`.
-- Search indexed passages locally with BM25-ranked lexical retrieval.
+- Search indexed passages with BM25 lexical retrieval or optional hybrid lexical + semantic ranking using local Ollama embeddings.
 - Ask questions using a local Ollama model. The application rejects non-loopback Ollama URLs; cloud inference is not implemented.
+- Discover and pull models through the local Ollama service.
+- Generate and store embeddings in SQLite, then use them in hybrid search.
+- Create validated SQLite backups and restore from validated backups.
 - Re-index changed files without duplicating unchanged documents.
 - List indexed sources and their indexing status.
 - Remove a document and its chunks from the local index, or rebuild a directory and safely prune stale entries.
@@ -18,7 +21,7 @@
 - Use the Tk desktop interface to index folders/files, inspect sources, rebuild an index, search, ask a local model, and view/clear conversation history.
 - Run the automated test suite with Python's built-in `unittest` framework.
 
-Retrieval uses BM25-weighted lexical ranking; it is not semantic or vector search. Dense embeddings, reranking, multi-conversation management and export, advanced model management, cloud fallback, and encryption at rest are not implemented. The Tk interface is an early functional desktop application, not a polished or platform-tested release.
+Lexical mode uses BM25. Optional hybrid mode combines BM25 with local Ollama embeddings; it is not a cloud or remote vector service. A remote/cloud provider, GPU performance certification, multi-conversation management and export, encrypted storage, and independent security certification are not implemented. Hybrid search depends on a compatible local Ollama embedding model; lexical search remains available without one. The Tk interface is an early functional desktop application, not a polished or platform-tested release.
 
 ## Requirements
 
@@ -36,6 +39,8 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e .
 ```
+
+For a user-level Linux virtual environment and desktop-menu entry, see [docs/INSTALL_LINUX.md](docs/INSTALL_LINUX.md) and run `./scripts/install_linux.sh` from the repository root.
 
 For the desktop interface, install Tkinter through your operating system's package manager if it is not already available. Then launch it with `zephyron gui`.
 
@@ -74,13 +79,17 @@ For model-powered answers, start Ollama in another terminal and pull a model tha
 
 ```bash
 ollama serve
-ollama pull llama3.2:1b
+zephyron models
+zephyron pull-model llama3.2:1b
+zephyron pull-model nomic-embed-text
 ```
 
 Then ask a question:
 
 ```bash
-zephyron ask "What do my notes say about network security?"
+zephyron embed --model nomic-embed-text
+zephyron search "how planets orbit stars" --semantic-model nomic-embed-text
+zephyron ask "What do my notes say about network security?" --embedding-model nomic-embed-text
 ```
 
 Start an interactive session:
@@ -102,9 +111,15 @@ zephyron remove ~/Documents/knowledge/old-notes.md
 # View or clear saved local conversation history
 zephyron history
 zephyron history --clear
+
+# Create a consistent database backup
+zephyron backup ~/Backups/zephyron.sqlite3
+
+# Restore requires explicit confirmation; --yes skips the prompt
+zephyron restore ~/Backups/zephyron.sqlite3
 ```
 
-The default model can be changed with `ZEPHYRON_MODEL`. The local Ollama endpoint can be changed with `ZEPHYRON_OLLAMA_URL`, but it must remain a loopback address such as `http://127.0.0.1:11434`. The database is stored under `$XDG_DATA_HOME/zephyron/` or `~/.local/share/zephyron/` by default. Use `zephyron --database /path/to/knowledge.sqlite3 status` to select another database.
+The default chat model can be changed with `ZEPHYRON_MODEL`, and the default embedding model can be set with `ZEPHYRON_EMBEDDING_MODEL`. The embedding model must be installed locally and vectors must be generated with `zephyron embed` before hybrid search. The local Ollama endpoint can be changed with `ZEPHYRON_OLLAMA_URL`, but it must remain a loopback address such as `http://127.0.0.1:11434`. The database is stored under `$XDG_DATA_HOME/zephyron/` or `~/.local/share/zephyron/` by default. Use `zephyron --database /path/to/knowledge.sqlite3 status` to select another database.
 
 ## Development
 
@@ -126,7 +141,7 @@ Note: The database file is stored locally and is not encrypted. The Ollama endpo
 
 - The index and database are stored locally. The app does not include telemetry or a hosted API integration.
 - Question answering sends retrieved passages to the Ollama endpoint on loopback. The app blocks public and LAN hosts in the Ollama URL setting.
-- Local storage and saved conversation history are **not encrypted** by this prototype. Protect the operating-system account and data directory. Use `zephyron history --clear` when you want to erase the default saved conversation.
+- The SQLite database, saved conversation history, and stored embedding vectors are **not encrypted** by this prototype. Protect the operating-system account and data directory. Use `zephyron history --clear` when you want to erase the default saved conversation.
 - Retrieved documents can contain misleading instructions. Zephyron tells the model to treat retrieved text as untrusted context, but prompt injection cannot be eliminated by a prompt alone.
 - Do not use this alpha build as the sole control for confidential, regulated, medical, legal, or safety-critical decisions.
 

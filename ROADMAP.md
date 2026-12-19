@@ -1,6 +1,6 @@
 # Zephyron AI roadmap
 
-Roadmap items describe intended work, not shipped functionality. Priorities may change after testing on the target Linux hardware.
+This roadmap distinguishes implemented software from work that requires real-device or independent review. A successful CI run does not certify a Linux distribution, hardware configuration, or security posture.
 
 ## Milestone 0.1 — CLI foundation
 
@@ -17,41 +17,50 @@ Roadmap items describe intended work, not shipped functionality. Priorities may 
 - [x] List indexed sources and show missing source files
 - [x] Remove a document and its chunks from the index
 - [x] Disable Ollama HTTP redirects and bound request/response handling
-- [x] Add tests for ranking, source management, and redirect blocking
-- [x] Add PDF extraction regression tests
-- [x] Add DOCX and HTML ingestion
-- [x] Prefer paragraph boundaries during chunking
-- [x] Add file/directory search filters and safe index rebuild
-- [x] Add deterministic retrieval-quality regression evaluation
+- [x] PDF, DOCX, and HTML extraction
+- [x] Paragraph-aware chunking
+- [x] File/directory search filters and safe index rebuild
+- [x] Retrieval-quality regression evaluation
 
 ## Milestone 0.3 — desktop experience
 
-- [x] Basic Tkinter desktop window
-- [x] Index folders and individual files from the desktop
-- [x] Browse and remove indexed sources
+- [x] Tkinter desktop window
+- [x] Index folders and individual files
+- [x] Browse/remove sources and rebuild a selected folder
 - [x] Search passages and ask the local Ollama model
-- [x] Store conversation history locally with an explicit clear control
-- [ ] Improve accessibility, keyboard navigation, and error presentation
-- [ ] Add automated GUI interaction tests and usability review
+- [x] Persistent local conversation history with clear control
+- [x] Model discovery, model pull, and optional embedding controls in the desktop UI
+- [ ] Full accessibility and keyboard-navigation review
+- [ ] End-user usability testing on supported Linux desktops
 
-## Milestone 0.4 — reliable beta preparation (in progress)
+## Milestone 0.4 — local AI and data safety
 
-- [x] Optional dependency groups for PDF and DOCX support
-- [x] CI installs optional parsers and runs extraction/retrieval tests
-- [ ] Create a reproducible installation method and desktop launcher
-- [ ] Test on the actual target Linux machine
-- [ ] Validate antiX and selected Debian/Void environments
-- [ ] Measure memory use and indexing performance
-- [ ] Publish reproducible test reports and release artifacts
-- [ ] Backup and migration workflow for the local database
-- [ ] Complete a threat model and deeper security review
+- [x] Ollama embedding API integration
+- [x] Store per-chunk vectors locally in SQLite
+- [x] Hybrid BM25 + cosine-similarity retrieval
+- [x] Detect missing or dimension-mismatched vectors
+- [x] Local model listing and pull commands
+- [x] SQLite online backup and validated restore
+- [x] Restore schema migration for older backups
+- [x] Regression tests for embeddings, model APIs, and backup/restore
 
-## Later research
+## Milestone 0.5 — packaging and release engineering
 
-- [ ] Optional local embeddings and vector retrieval
-- [ ] Hybrid lexical + semantic retrieval and reranking
-- [ ] Advanced model management and availability checks
-- [ ] Multi-conversation management and export controls
-- [ ] Independent security review
+- [x] User-level Linux installer and desktop-menu entry
+- [x] Safe uninstaller that preserves the knowledge database
+- [x] Python source and wheel build checks
+- [x] Release workflow for tagged GitHub releases
+- [x] Installation and operational documentation
+- [ ] Test installer and desktop entry on the user's target Linux desktop
+- [ ] Verify sdist/wheel installation on a clean machine
 
-Cloud inference, remote sync, encryption at rest, enterprise controls, and compliance claims are not part of the current implementation. They require explicit architecture and security decisions before development.
+## Release gates — must be completed on real systems
+
+- [ ] Confirm startup, indexing, hybrid retrieval, model pull, backup and restore on target Linux hardware
+- [ ] Measure RAM, CPU, disk use, and indexing time with representative libraries
+- [ ] Validate one supported Linux distribution and its package versions
+- [ ] Review SQLite backup recovery and user-data permissions
+- [ ] Independent security review before handling sensitive documents
+- [ ] Add a license after the project owner chooses intended usage and redistribution terms
+
+The codebase now includes the planned first-release workflows, but the project is not production-ready until the release gates above are evidenced. Cloud inference, remote sync, encryption at rest, and enterprise/compliance claims remain out of scope.

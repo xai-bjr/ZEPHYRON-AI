@@ -1,59 +1,69 @@
 # Architecture
 
-## Current 0.4.0 alpha
+## Current 0.5.0 alpha
 
-Zephyron is a local-first document assistant with a command-line interface and an early Tkinter desktop interface. Indexing and search work without an AI model.
+Zephyron is a local-first document assistant with a Python CLI and Tkinter desktop interface. Its knowledge index, conversation history, and optional vector embeddings are stored in SQLite.
 
-```text
-CLI / Tkinter desktop UI
-          |
-          v
-   Application operations
-          |
-          +---- ingest/rebuild --> TXT/MD/CSV/RST/LOG/HTML/DOCX/PDF readers
-          |                            |
-          |                            v
-          |                       paragraph-aware chunker
-          |                            |
-          |                            v
-          |                         SQLite
-          |
-          +---- search --> source filter --> BM25 lexical ranker
-          |
-          +---- ask/chat --> retrieved passages --> loopback Ollama
-          |
-          +---- history --> local SQLite chat_history table
-```
+    CLI / Tkinter desktop UI
+              |
+              +---- ingest / rebuild --> TXT / MD / CSV / RST / LOG / HTML / DOCX / PDF
+              |                                  |
+              |                                  v
+              |                           paragraph-aware chunks
+              |                                  |
+              |                                  v
+              |                                SQLite
+              |
+              +---- search ----> BM25 lexical ranking
+              |                   |
+              |                   +---- optional Ollama query embedding
+              |                                 |
+              |                                 v
+              |                           cosine similarity
+              |                                 |
+              |                                 v
+              |                         hybrid result ranking
+              |
+              +---- ask / chat --> retrieved source passages --> loopback Ollama
+              |
+              +---- backup / restore --> SQLite online backup + integrity checks
 
-### Components
+## Components
 
-- `src/zephyron/cli.py` exposes `ingest`, `search`, `ask`, `chat`, `gui`, `sources`, `remove`, `rebuild`, `history`, and `status`.
-- `src/zephyron/gui.py` provides desktop workflows for indexing, source listing/removal, folder rebuild, local search, Ollama Q&A, and conversation history.
-- `src/zephyron/core.py` contains extraction, chunking, SQLite storage, BM25 retrieval, source management, history persistence, and the Ollama HTTP client.
-- `tests/` covers ingestion formats, source management, rebuild safety, BM25 ranking, a small retrieval evaluation set, conversation storage, endpoint validation, and CLI parsing.
+- src/zephyron/cli.py exposes ingestion, search, Q&A, desktop launch, source management, rebuild, history, model controls, embedding generation, and backup/restore commands.
+- src/zephyron/gui.py provides document indexing, source browsing, rebuild, lexical/semantic search, local model controls, Q&A, and local history.
+- src/zephyron/core.py contains extraction, chunking, SQLite persistence, BM25 ranking, vector embedding storage, hybrid ranking, Ollama HTTP, and backup/restore operations.
+- tests/ includes format fixtures, retrieval evaluation, local Ollama endpoint simulations, and backup/restore tests.
+- scripts/ and packaging/linux/ contain user-level installation and desktop launcher files.
 
-### Storage
+## Storage
 
-The database contains a `documents` table (canonical path, SHA-256 digest, indexing timestamp), a `chunks` table (document relationship, ordinal, extracted text), and a `chat_history` table (conversation identifier, role, content, timestamp).
+SQLite stores documents and SHA-256 hashes, extracted chunks, optional vector embeddings, and local chat messages. Chunk embeddings are stored as float32 vectors, keyed by chunk ID and model name. Only one embedding model's vector is retained per chunk at a time; changing the embedding model regenerates vectors for that model.
 
-Search computes BM25-style lexical scores over indexed chunks, optionally restricted to one source path or directory. This remains explainable keyword retrieval, not embeddings, semantic search, or a vector database.
+Lexical retrieval uses BM25. Hybrid retrieval combines normalized lexical scores with cosine similarity from an Ollama embedding model. Hybrid mode requires a complete embedding set for the selected model. If new files are indexed later, run zephyron embed --model MODEL again before hybrid search. Lexical search remains available without Ollama.
 
-The default database location follows the XDG data directory convention: `$XDG_DATA_HOME/zephyron/knowledge.sqlite3`, falling back to `~/.local/share/zephyron/knowledge.sqlite3`.
+The default database path is $XDG_DATA_HOME/zephyron/knowledge.sqlite3, falling back to ~/.local/share/zephyron/knowledge.sqlite3.
 
-The `rebuild` command refreshes all supported documents inside a selected folder and removes stale index entries only when the scan completes without file errors. It does not delete source files. Conversation history is local and can be cleared with `zephyron history --clear`.
+## Document extraction
 
-### File handling
+Supported inputs are TXT, Markdown, reStructuredText, CSV, LOG, HTML, DOCX, and optional PDF. HTML uses the standard library and ignores script/style/noscript/SVG content. DOCX uses python-docx; PDF uses pypdf. Individual source files are capped at 25 MiB; directory ingestion skips symbolic links.
 
-Supported formats: TXT, Markdown, reStructuredText, CSV, LOG, HTML, and DOCX, plus PDF when the `pdf` extra is installed. DOCX uses the `office` extra. HTML parsing uses the standard library and ignores script/style content. PDF page numbers are retained as source text labels. Individual files are limited to 25 MiB. Directory ingestion skips symbolic links and reports per-file errors.
+Install parser extras with python -m pip install -e ".[all-documents]".
 
-Install optional parsers with `python -m pip install -e ".[pdf,office]"`.
+## Local model interface
 
-### Model interface
+Ollama is accessed only through loopback HTTP(S) URLs. Redirects are disabled, response sizes and request timeouts are bounded, and retrieved document passages are labelled as untrusted context. Model listing, pull, chat, and embedding calls all use the same local-only endpoint validation.
 
-Question answering uses Ollama's local `/api/chat` endpoint. The HTTP client accepts only `localhost`, `127.0.0.1`, or `::1`, rejects URL credentials and paths, disables HTTP redirects, applies a bounded timeout, and caps response size. Retrieved passages are labelled as untrusted data. The model is asked to cite source labels and to say when the passages do not answer the question.
+The default chat model is llama3.2:1b. The default embedding model is nomic-embed-text, but embedding is opt-in. Models are downloaded and managed by the user's local Ollama installation.
 
-These controls reduce accidental remote requests; they do not eliminate prompt injection, model errors, operating-system compromise, or vulnerabilities in Ollama itself.
+## Backup and restore
 
-## Deliberate non-goals in this milestone
+Backups use SQLite's online backup API rather than copying a live database/WAL pair. Existing backup files are not overwritten. Restore validates SQLite integrity and required tables before replacing the active database, then migrates optional tables forward. The CLI asks for explicit confirmation unless --yes is supplied.
 
-This release does not implement vector embeddings, semantic reranking, a cloud provider, encrypted storage, an installer, a daemon, or init-system integration. Conversation history currently uses one default local conversation and still needs multi-conversation management and export controls. The desktop interface is an early functional release and requires real-device usability and accessibility testing.
+## Linux installation
+
+scripts/install_linux.sh creates a user-owned virtual environment and desktop-menu entry; scripts/uninstall_linux.sh removes the launcher and optionally the runtime but preserves local data. This installer has not yet been exercised on the target Linux machine.
+
+## Known limitations
+
+The database and embeddings are not encrypted. Conversation history is a single default local conversation, not a full multi-chat workspace. There is no remote provider, cross-device sync, system daemon, GPU performance certification, signed installer, or independent security certification. The target Linux desktop and hardware still require real-world validation.

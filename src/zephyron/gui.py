@@ -11,7 +11,10 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-from .core import DEFAULT_MODEL, DEFAULT_OLLAMA_URL, KnowledgeBase, SearchResult, ask_ollama
+from .core import (
+    DEFAULT_MODEL, DEFAULT_OLLAMA_URL, KnowledgeBase, SearchResult, ask_ollama,
+    list_ollama_models, ollama_embeddings, pull_ollama_model,
+)
 
 
 class ZephyronDesktop:
@@ -125,6 +128,40 @@ class ZephyronDesktop:
         ask_tab = ttk.Frame(self.notebook, padding=12)
         self.notebook.add(ask_tab, text="Ask local AI")
         ttk.Label(ask_tab, text="Ask a question about your indexed documents").pack(anchor="w")
+
+        model_frame = ttk.LabelFrame(ask_tab, text="Local model settings", padding=10)
+        model_frame.pack(fill="x", pady=(0, 10))
+        self.chat_model_var = tk.StringVar(
+            value=os.environ.get("ZEPHYRON_MODEL", DEFAULT_MODEL)
+        )
+        self.embedding_model_var = tk.StringVar(
+            value=os.environ.get("ZEPHYRON_EMBEDDING_MODEL", "")
+        )
+        ttk.Label(model_frame, text="Chat model").grid(row=0, column=0, sticky="w")
+        self.chat_model_combo = ttk.Combobox(
+            model_frame, textvariable=self.chat_model_var, state="normal", width=26
+        )
+        self.chat_model_combo.grid(row=0, column=1, sticky="ew", padx=(8, 14))
+        ttk.Label(model_frame, text="Embedding model (optional)").grid(row=0, column=2, sticky="w")
+        self.embedding_model_combo = ttk.Combobox(
+            model_frame, textvariable=self.embedding_model_var, state="normal", width=24
+        )
+        self.embedding_model_combo.grid(row=0, column=3, sticky="ew", padx=(8, 0))
+        self.refresh_models_button = ttk.Button(
+            model_frame, text="Refresh models", command=self.refresh_models
+        )
+        self.refresh_models_button.grid(row=1, column=0, sticky="w", pady=(10, 0))
+        self.pull_model_button = ttk.Button(
+            model_frame, text="Pull model", command=self.pull_model
+        )
+        self.pull_model_button.grid(row=1, column=1, sticky="w", padx=(8, 0), pady=(10, 0))
+        self.embed_button = ttk.Button(
+            model_frame, text="Build embeddings", command=self.build_embeddings
+        )
+        self.embed_button.grid(row=1, column=2, sticky="w", padx=(8, 0), pady=(10, 0))
+        model_frame.columnconfigure(1, weight=1)
+        model_frame.columnconfigure(3, weight=1)
+
         ask_row = ttk.Frame(ask_tab)
         ask_row.pack(fill="x", pady=(8, 12))
         self.question_var = tk.StringVar()
@@ -217,6 +254,9 @@ class ZephyronDesktop:
             self.clear_history_button,
             self.search_button,
             self.ask_button,
+            self.refresh_models_button,
+            self.pull_model_button,
+            self.embed_button,
         ):
             widget.configure(state=state)
 
@@ -224,6 +264,11 @@ class ZephyronDesktop:
         try:
             label, result, error, callback = self.events.get_nowait()
         except queue.Empty:
+            self.root.after(120, self._poll_events)
+            return
+
+        if label == "__progress__":
+            self.status_var.set(str(result))
             self.root.after(120, self._poll_events)
             return
 
@@ -418,18 +463,86 @@ class ZephyronDesktop:
 
         self._run_task("Searching local index", task, done)
 
+
+    def refresh_models(self) -> None:
+        url = os.environ.get("ZEPHYRON_OLLAMA_URL", DEFAULT_OLLAMA_URL)
+
+        def task():
+            return list_ollama_models(base_url=url)
+
+        def done(models):
+            names = [str(item["name"]) for item in models]
+            self.chat_model_combo.configure(values=names)
+            self.embedding_model_combo.configure(values=names)
+            self.status_var.set(
+                f"Loaded {len(names)} locally installed Ollama model(s). "
+                "Embedding models may be listed separately by their name."
+            )
+
+        self._run_task("Checking local Ollama models", task, done)
+
+    def pull_model(self) -> None:
+        from tkinter import simpledialog
+
+        model = simpledialog.askstring(
+            "Pull local model",
+            "Enter an Ollama model name (for example, llama3.2:1b or nomic-embed-text):",
+            parent=self.root,
+        )
+        if not model or not model.strip():
+            return
+        url = os.environ.get("ZEPHYRON_OLLAMA_URL", DEFAULT_OLLAMA_URL)
+
+        def task():
+            return pull_ollama_model(
+                model.strip(),
+                base_url=url,
+                progress=lambda status: self.events.put(
+                    ("__progress__", status, None, None)
+                ),
+            )
+
+        def done(result):
+            self.status_var.set(f"Model installed locally: {result}")
+            self.refresh_models()
+
+        self._run_task(f"Pulling model {model.strip()}", task, done)
+
+    def build_embeddings(self) -> None:
+        model = self.embedding_model_var.get().strip()
+        if not model:
+            self.status_var.set("Choose an embedding model first.")
+            return
+        url = os.environ.get("ZEPHYRON_OLLAMA_URL", DEFAULT_OLLAMA_URL)
+
+        def task():
+            with self._open_database() as kb:
+                return kb.embed_missing_chunks(model, base_url=url)
+
+        def done(counts):
+            self.status_var.set(
+                f"Local embeddings ready · {counts['embedded']} created · "
+                f"{counts['unchanged']} already current"
+            )
+
+        self._run_task(f"Building embeddings with {model}", task, done)
+
     def ask(self) -> None:
         question = self.question_var.get().strip()
         if not question:
             self.status_var.set("Enter a question first.")
             return
 
-        model = os.environ.get("ZEPHYRON_MODEL", DEFAULT_MODEL)
+        model = self.chat_model_var.get().strip() or DEFAULT_MODEL
+        embedding_model = self.embedding_model_var.get().strip()
         url = os.environ.get("ZEPHYRON_OLLAMA_URL", DEFAULT_OLLAMA_URL)
 
         def task():
             with self._open_database() as kb:
-                passages = kb.search(question, limit=5)
+                passages = (
+                    kb.hybrid_search(question, embedding_model, limit=5, base_url=url)
+                    if embedding_model else kb.search(question, limit=5)
+                )
             if not passages:
                 raise RuntimeError("No matching source passages. Index documents first or try another question.")
             answer = ask_ollama(question, passages, model=model, base_url=url)

@@ -7,6 +7,7 @@ import math
 import os
 import re
 import sqlite3
+import struct
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,6 +15,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 SUPPORTED = {".txt", ".md", ".markdown", ".rst", ".csv", ".log", ".pdf", ".docx", ".html", ".htm"}
 DEFAULT_MODEL = "llama3.2:1b"
@@ -193,6 +195,157 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _ollama_json_request(
+    route: str,
+    payload: dict | None = None,
+    base_url: str = DEFAULT_OLLAMA_URL,
+    timeout: int = 120,
+) -> dict:
+    """Perform a bounded JSON request against the local Ollama service."""
+    if not 1 <= timeout <= 600:
+        raise ValueError("Ollama timeout must be between 1 and 600 seconds")
+    endpoint = validate_local_ollama_url(base_url) + route
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(
+        endpoint,
+        data=data,
+        headers={"Content-Type": "application/json"} if data is not None else {},
+        method="POST" if data is not None else "GET",
+    )
+    opener = urllib.request.build_opener(_NoRedirectHandler())
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            raw = response.read(MAX_OLLAMA_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_OLLAMA_RESPONSE_BYTES:
+            raise RuntimeError("Ollama response exceeded the 4 MiB safety limit")
+        result = json.loads(raw.decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(500).decode("utf-8", errors="replace")
+        raise RuntimeError(f"Ollama returned HTTP {exc.code}: {detail}") from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError(
+            "Cannot reach local Ollama. Start it with 'ollama serve' and confirm it is running."
+        ) from exc
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Ollama returned an invalid JSON response") from exc
+    if not isinstance(result, dict):
+        raise RuntimeError("Ollama returned an unexpected JSON response shape")
+    if result.get("error"):
+        raise RuntimeError(f"Ollama error: {result['error']}")
+    return result
+
+
+def list_ollama_models(base_url: str = DEFAULT_OLLAMA_URL) -> list[dict[str, object]]:
+    """Return locally installed Ollama model metadata."""
+    response = _ollama_json_request("/api/tags", base_url=base_url, timeout=15)
+    models = response.get("models")
+    if not isinstance(models, list):
+        raise RuntimeError("Ollama model-list response did not contain a models array")
+    output: list[dict[str, object]] = []
+    for model in models:
+        if isinstance(model, dict) and isinstance(model.get("name"), str):
+            output.append({
+                "name": model["name"],
+                "size": int(model.get("size") or 0),
+                "modified_at": str(model.get("modified_at") or ""),
+                "family": str(model.get("details", {}).get("family") or "")
+                if isinstance(model.get("details"), dict) else "",
+            })
+    return sorted(output, key=lambda item: str(item["name"]).casefold())
+
+
+def pull_ollama_model(
+    model: str,
+    base_url: str = DEFAULT_OLLAMA_URL,
+    timeout: int = 600,
+    progress: Callable[[str], None] | None = None,
+) -> str:
+    """Pull a model through Ollama, reporting bounded streaming progress."""
+    if not model.strip() or len(model) > 200:
+        raise ValueError("Model name must contain 1–200 characters")
+    if not 1 <= timeout <= 3600:
+        raise ValueError("Model-pull timeout must be between 1 and 3600 seconds")
+    endpoint = validate_local_ollama_url(base_url) + "/api/pull"
+    payload = json.dumps({"name": model.strip(), "stream": True}).encode("utf-8")
+    request = urllib.request.Request(
+        endpoint, data=payload, headers={"Content-Type": "application/json"}, method="POST"
+    )
+    opener = urllib.request.build_opener(_NoRedirectHandler())
+    last_status = "starting"
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            total = 0
+            while True:
+                line = response.readline(64 * 1024 + 1)
+                if not line:
+                    break
+                total += len(line)
+                if len(line) > 64 * 1024 or total > 32 * 1024 * 1024:
+                    raise RuntimeError("Ollama model-pull progress exceeded the safety limit")
+                if not line.strip():
+                    continue
+                try:
+                    event = json.loads(line.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    raise RuntimeError("Ollama returned an invalid model-pull progress event") from exc
+                if not isinstance(event, dict):
+                    raise RuntimeError("Ollama returned an invalid model-pull progress event")
+                if event.get("error"):
+                    raise RuntimeError(f"Ollama model pull failed: {event['error']}")
+                last_status = str(event.get("status") or last_status)
+                if progress:
+                    progress(last_status)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(500).decode("utf-8", errors="replace")
+        raise RuntimeError(f"Ollama returned HTTP {exc.code}: {detail}") from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError("Could not complete local Ollama model pull") from exc
+    if last_status != "success":
+        raise RuntimeError(f"Ollama model pull ended without success (last status: {last_status})")
+    return model.strip()
+
+
+def ollama_embeddings(
+    texts: list[str],
+    model: str,
+    base_url: str = DEFAULT_OLLAMA_URL,
+    timeout: int = 120,
+) -> list[list[float]]:
+    """Create local vector embeddings with Ollama's /api/embed endpoint."""
+    if not texts or any(not isinstance(item, str) or not item.strip() for item in texts):
+        raise ValueError("Embedding input must contain non-empty text passages")
+    if len(texts) > 64:
+        raise ValueError("Embedding batches are limited to 64 passages")
+    if not model.strip():
+        raise ValueError("An embedding model name is required")
+    response = _ollama_json_request(
+        "/api/embed",
+        {"model": model, "input": texts, "truncate": True},
+        base_url=base_url,
+        timeout=timeout,
+    )
+    vectors = response.get("embeddings")
+    if not isinstance(vectors, list) or len(vectors) != len(texts):
+        raise RuntimeError("Ollama embedding response did not match the input batch")
+    output: list[list[float]] = []
+    dimensions: int | None = None
+    for vector in vectors:
+        if not isinstance(vector, list) or not vector:
+            raise RuntimeError("Ollama returned an empty or invalid embedding vector")
+        try:
+            values = [float(value) for value in vector]
+        except (TypeError, ValueError) as exc:
+            raise RuntimeError("Ollama returned a non-numeric embedding vector") from exc
+        if any(not math.isfinite(value) for value in values):
+            raise RuntimeError("Ollama returned a non-finite embedding value")
+        if dimensions is None:
+            dimensions = len(values)
+        elif len(values) != dimensions:
+            raise RuntimeError("Ollama returned inconsistent embedding dimensions")
+        output.append(values)
+    return output
+
+
 class KnowledgeBase:
     """Local SQLite document store with transparent BM25 lexical retrieval."""
 
@@ -229,6 +382,14 @@ class KnowledgeBase:
             );
             CREATE INDEX IF NOT EXISTS idx_chat_history_conversation
                 ON chat_history(conversation_id, id);
+            CREATE TABLE IF NOT EXISTS chunk_embeddings (
+                chunk_id INTEGER PRIMARY KEY REFERENCES chunks(id) ON DELETE CASCADE,
+                model TEXT NOT NULL,
+                dimensions INTEGER NOT NULL,
+                vector BLOB NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_chunk_embeddings_model
+                ON chunk_embeddings(model);
             """
         )
 
@@ -389,18 +550,24 @@ class KnowledgeBase:
         return cursor.rowcount > 0
 
     def search(
-        self, query: str, limit: int = 5, source: Path | str | None = None
+        self, query: str, limit: int = 5, source: Path | str | None = None,
+        semantic_model: str | None = None, query_embedding: list[float] | None = None,
+        hybrid_weight: float = 0.55,
     ) -> list[SearchResult]:
         """Rank matching passages with BM25; this is lexical, not vector search."""
         if not 1 <= limit <= 50:
             raise ValueError("limit must be between 1 and 50")
+        if not 0.0 <= hybrid_weight <= 1.0:
+            raise ValueError("Hybrid weight must be between 0 and 1")
+        if (semantic_model is None) != (query_embedding is None):
+            raise ValueError("Semantic model and query embedding must be supplied together")
         query_terms = Counter(TOKEN_PATTERN.findall(query.lower()))
         if not query_terms:
             return []
 
         rows = self.connection.execute(
             """
-            SELECT d.path, c.ordinal, c.text
+            SELECT d.path, c.id, c.ordinal, c.text
             FROM chunks c
             JOIN documents d ON d.id = c.document_id
             """
@@ -452,10 +619,244 @@ class KnowledgeBase:
                     SearchResult(str(row["path"]), int(row["ordinal"]), str(row["text"]), score)
                 )
 
+        if semantic_model is not None and query_embedding is not None:
+            embedding_rows = self.connection.execute(
+                "SELECT chunk_id, dimensions, vector FROM chunk_embeddings WHERE model = ?",
+                (semantic_model,),
+            ).fetchall()
+            embedding_map = {
+                int(item["chunk_id"]): (int(item["dimensions"]), bytes(item["vector"]))
+                for item in embedding_rows
+            }
+            if not embedding_map:
+                raise RuntimeError(
+                    f"No embeddings found for model '{semantic_model}'. "
+                    f"Run: zephyron embed --model {semantic_model}"
+                )
+            query_dimensions = len(query_embedding)
+            query_norm = math.sqrt(sum(value * value for value in query_embedding))
+            if query_norm == 0:
+                raise ValueError("Query embedding cannot be a zero vector")
+            missing_embeddings = [int(row["id"]) for row in rows if int(row["id"]) not in embedding_map]
+            if missing_embeddings:
+                raise RuntimeError(
+                    f"{len(missing_embeddings)} indexed chunks do not have embeddings for "
+                    f"'{semantic_model}'. Run zephyron embed to update the vector index."
+                )
+            lexical_lookup = {
+                (item.path, item.chunk_index): item.score for item in ranked
+            }
+            max_lexical = max(lexical_lookup.values(), default=0.0)
+            hybrid_ranked: list[SearchResult] = []
+            for row in rows:
+                item_id = int(row["id"])
+                stored = embedding_map.get(item_id)
+                if stored is None:
+                    raise RuntimeError("Embedding disappeared while building hybrid search results")
+                dimensions, packed = stored
+                if dimensions != query_dimensions or len(packed) != dimensions * 4:
+                    raise RuntimeError(
+                        "Stored embedding dimensions do not match the query vector. "
+                        "Re-run zephyron embed with the selected model."
+                    )
+                vector = struct.unpack(f"<{dimensions}f", packed)
+                vector_norm = math.sqrt(sum(value * value for value in vector))
+                if vector_norm == 0:
+                    continue
+                cosine = sum(a * b for a, b in zip(query_embedding, vector)) / (
+                    query_norm * vector_norm
+                )
+                semantic_score = max(0.0, min(1.0, (cosine + 1.0) / 2.0))
+                lexical_score = lexical_lookup.get((str(row["path"]), int(row["ordinal"])), 0.0)
+                lexical_score = lexical_score / max_lexical if max_lexical else 0.0
+                combined = (1.0 - hybrid_weight) * lexical_score + hybrid_weight * semantic_score
+                hybrid_ranked.append(
+                    SearchResult(str(row["path"]), int(row["ordinal"]), str(row["text"]), combined)
+                )
+            ranked = hybrid_ranked
+
         return sorted(
             ranked,
             key=lambda item: (-item.score, item.path.casefold(), item.chunk_index),
         )[:limit]
+
+    def embed_missing_chunks(
+        self,
+        model: str,
+        base_url: str = DEFAULT_OLLAMA_URL,
+        batch_size: int = 16,
+        timeout: int = 120,
+    ) -> dict[str, int]:
+        """Create or refresh embeddings for all chunks using a local Ollama model."""
+        if not 1 <= batch_size <= 64:
+            raise ValueError("Embedding batch size must be between 1 and 64")
+        if not model.strip():
+            raise ValueError("An embedding model name is required")
+        rows = self.connection.execute(
+            """
+            SELECT c.id, c.text FROM chunks c
+            LEFT JOIN chunk_embeddings e
+              ON e.chunk_id = c.id AND e.model = ?
+            WHERE e.chunk_id IS NULL
+            ORDER BY c.id
+            """,
+            (model,),
+        ).fetchall()
+        total_chunks = int(self.connection.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+        counts = {"embedded": 0, "unchanged": total_chunks - len(rows), "errors": 0}
+        if not rows:
+            return counts
+
+        expected_dimensions: int | None = None
+        existing = self.connection.execute(
+            "SELECT dimensions FROM chunk_embeddings WHERE model = ? LIMIT 1", (model,)
+        ).fetchone()
+        if existing:
+            expected_dimensions = int(existing["dimensions"])
+
+        for start in range(0, len(rows), batch_size):
+            batch = rows[start:start + batch_size]
+            vectors = ollama_embeddings(
+                [str(row["text"]) for row in batch],
+                model=model,
+                base_url=base_url,
+                timeout=timeout,
+            )
+            for row, vector in zip(batch, vectors):
+                if expected_dimensions is None:
+                    expected_dimensions = len(vector)
+                if len(vector) != expected_dimensions:
+                    raise RuntimeError(
+                        "Embedding dimensions changed within the selected model. "
+                        "Use a distinct model name or rebuild the embeddings."
+                    )
+                packed = struct.pack(f"<{len(vector)}f", *vector)
+                with self.connection:
+                    self.connection.execute(
+                        """
+                        INSERT INTO chunk_embeddings(chunk_id, model, dimensions, vector)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(chunk_id) DO UPDATE SET
+                            model = excluded.model,
+                            dimensions = excluded.dimensions,
+                            vector = excluded.vector
+                        """,
+                        (int(row["id"]), model, len(vector), packed),
+                    )
+                counts["embedded"] += 1
+        return counts
+
+    def hybrid_search(
+        self,
+        query: str,
+        model: str,
+        limit: int = 5,
+        source: Path | str | None = None,
+        base_url: str = DEFAULT_OLLAMA_URL,
+        hybrid_weight: float = 0.55,
+    ) -> list[SearchResult]:
+        vector = ollama_embeddings([query], model, base_url=base_url)[0]
+        return self.search(
+            query,
+            limit=limit,
+            source=source,
+            semantic_model=model,
+            query_embedding=vector,
+            hybrid_weight=hybrid_weight,
+        )
+
+    def embedding_status(self) -> list[dict[str, object]]:
+        rows = self.connection.execute(
+            """
+            SELECT model, COUNT(*) AS chunks, MAX(dimensions) AS dimensions
+            FROM chunk_embeddings
+            GROUP BY model ORDER BY model COLLATE NOCASE
+            """
+        ).fetchall()
+        return [
+            {"model": str(row["model"]), "chunks": int(row["chunks"]),
+             "dimensions": int(row["dimensions"])}
+            for row in rows
+        ]
+
+    def backup_to(self, destination: Path | str) -> Path:
+        """Create a consistent SQLite backup without copying a live WAL file."""
+        target = Path(destination).expanduser().resolve()
+        if target == self.database_path:
+            raise ValueError("Backup destination must differ from the active database")
+        if target.exists():
+            raise FileExistsError(f"Backup destination already exists: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        backup_connection = sqlite3.connect(target)
+        try:
+            self.connection.backup(backup_connection)
+            backup_connection.commit()
+            check = backup_connection.execute("PRAGMA quick_check").fetchone()[0]
+            if check != "ok":
+                raise RuntimeError(f"Backup integrity check failed: {check}")
+        except Exception:
+            backup_connection.close()
+            try:
+                target.unlink()
+            except OSError:
+                pass
+            raise
+        backup_connection.close()
+        return target
+
+    def restore_from(self, source: Path | str) -> dict[str, object]:
+        """Restore from a validated Zephyron SQLite backup."""
+        backup_path = Path(source).expanduser().resolve()
+        if not backup_path.is_file():
+            raise FileNotFoundError(f"Backup file does not exist: {backup_path}")
+        if backup_path == self.database_path:
+            raise ValueError("Restore source must differ from the active database")
+        try:
+            candidate = sqlite3.connect(backup_path.as_uri() + "?mode=ro", uri=True)
+            integrity = candidate.execute("PRAGMA quick_check").fetchone()[0]
+            tables = {
+                str(row[0]) for row in candidate.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            required = {"documents", "chunks"}
+            if integrity != "ok" or not required.issubset(tables):
+                raise ValueError("The selected file is not a valid Zephyron backup")
+            document_count = int(candidate.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+            chunk_count = int(candidate.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+            candidate.backup(self.connection)
+            self.connection.commit()
+            # Migrate older Zephyron backups forward after a successful restore.
+            self.connection.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS chat_history (
+                    id INTEGER PRIMARY KEY,
+                    conversation_id TEXT NOT NULL DEFAULT 'default',
+                    role TEXT NOT NULL CHECK(role IN ('user', 'assistant', 'system')),
+                    content TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_chat_history_conversation
+                    ON chat_history(conversation_id, id);
+                CREATE TABLE IF NOT EXISTS chunk_embeddings (
+                    chunk_id INTEGER PRIMARY KEY REFERENCES chunks(id) ON DELETE CASCADE,
+                    model TEXT NOT NULL,
+                    dimensions INTEGER NOT NULL,
+                    vector BLOB NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_chunk_embeddings_model
+                    ON chunk_embeddings(model);
+                """
+            )
+        except sqlite3.DatabaseError as exc:
+            raise ValueError(f"Could not restore database backup: {exc}") from exc
+        finally:
+            if "candidate" in locals():
+                candidate.close()
+        check = self.connection.execute("PRAGMA quick_check").fetchone()[0]
+        if check != "ok":
+            raise RuntimeError(f"Restored database failed integrity check: {check}")
+        return {"documents": document_count, "chunks": chunk_count, "integrity": check}
 
     def save_message(
         self, role: str, content: str, conversation_id: str = "default"
@@ -515,7 +916,7 @@ class KnowledgeBase:
             "database": str(self.database_path),
             "documents": int(docs),
             "chunks": int(chunks),
-            "search_engine": "BM25 lexical",
+            "search_engine": "BM25 lexical with optional Ollama hybrid",
             "chat_messages": int(messages),
         }
 

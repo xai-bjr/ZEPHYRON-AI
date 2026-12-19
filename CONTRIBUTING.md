@@ -11,7 +11,7 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-Install optional PDF and DOCX parsers with `python -m pip install -e ".[pdf,office]"`. HTML extraction uses the standard library.
+Install optional PDF and DOCX parsers with `python -m pip install -e ".[all-documents]"`. HTML extraction uses the standard library. Hybrid search and local model controls require an Ollama server and a locally installed embedding model.
 
 ## Before opening a pull request
 

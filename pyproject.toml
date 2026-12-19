@@ -4,15 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zephyron-ai"
-version = "0.4.0"
-description = "A local-first document assistant with CLI and desktop interface"
+version = "0.5.0"
+description = "A local-first document assistant with hybrid retrieval and a desktop interface"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "TechValorPK" }]
-keywords = ["local-ai", "rag", "linux", "ollama", "document-search"]
+keywords = ["local-ai", "rag", "hybrid-search", "linux", "ollama", "document-search"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
+  "Environment :: X11 Applications",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",

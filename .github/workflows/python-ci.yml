@@ -38,5 +38,41 @@ jobs:
           zephyron gui --help
           zephyron rebuild --help
           zephyron history --help
+          zephyron models --help
+          zephyron embed --help
+          zephyron backup --help
+          zephyron restore --help
       - name: Run retrieval evaluation suite
         run: python -m unittest discover -s tests -p 'test_retrieval_quality.py' -v
+
+
+  build:
+    name: Build Python distributions
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and project extras
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m pip install -e ".[all-documents]"
+      - name: Validate shell installer syntax
+        run: |
+          bash -n scripts/install_linux.sh
+          bash -n scripts/uninstall_linux.sh
+      - name: Build source and wheel distributions
+        run: python -m build
+      - name: Validate distribution metadata
+        run: python -m twine check dist/*
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: zephyron-python-distributions
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
