@@ -8,7 +8,7 @@
 
 - Index `.txt`, `.md`, `.markdown`, `.rst`, `.csv`, and `.log` files into a local SQLite database.
 - Optional PDF text extraction with `pypdf`.
-- Search indexed passages locally using SQLite FTS5, with a standard-library fallback.
+- Search indexed passages locally using transparent lexical term matching.
 - Ask questions using a local Ollama model. The application rejects non-loopback Ollama URLs; cloud inference is not implemented.
 - Re-index changed files without duplicating unchanged documents.
 - Run the automated test suite with Python's built-in `unittest` framework.

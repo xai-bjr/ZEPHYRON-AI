@@ -1,9 +1,52 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08111f">
-<meta name="description" content="Zephyron AI is a local-first document assistant for Linux, with a Python CLI, SQLite retrieval and local Ollama integration.">
-<meta property="og:title" content="Zephyron AI — Local-first document assistant"><meta property="og:description" content="Index local documents, search privately and ask a local language model with cited passages.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<meta name="description" content="Zephyron AI is a local-first document assistant for Linux. Index your documents, search your private knowledge base, and ask a local language model.">
+<meta property="og:title" content="Zephyron AI — Local-first document assistant">
+<meta property="og:description" content="Private document search and local AI, built for Linux.">
 <title>Zephyron AI — Local-first document assistant</title>
 <style>
-:root{color-scheme:dark;--bg:#08111f;--panel:#101c2e;--line:#283a52;--text:#edf4ff;--muted:#a8b8ce;--accent:#68e1d4;--gold:#f2c77b;font-family:Inter,ui-sans-serif,system-ui,sans-serif}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:82px}body{margin:0;color:var(--text);background:radial-gradient(ellipse at 12% 0%,#183a4b,transparent 34%),radial-gradient(ellipse at 90% 18%,#29254d,transparent 30%),var(--bg);line-height:1.65}a{color:inherit;text-decoration:none}a:hover{color:var(--accent)}.shell{width:min(1080px,calc(100% - 40px));margin:auto}.top{position:sticky;top:0;z-index:5;background:#08111fee;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}nav{display:flex;align-items:center;justify-content:space-between;min-height:70px;gap:16px}.brand{font-weight:850;letter-spacing:.1em}.brand b{color:var(--accent)}.links{display:flex;gap:22px;color:var(--muted);font-size:.9rem}.btnz&��^u۞�,�
+:root{color-scheme:dark;--bg:#08111f;--panel:#101c2e;--line:#293b53;--text:#edf4ff;--muted:#a8b8ce;--accent:#68e1d4;--gold:#f2c77b;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:82px}body{margin:0;color:var(--text);background:radial-gradient(ellipse at 12% 0%,#183a4b,transparent 34%),radial-gradient(ellipse at 90% 18%,#29254d,transparent 30%),var(--bg);line-height:1.65}a{color:inherit;text-decoration:none}a:hover{color:var(--accent)}.shell{width:min(1080px,calc(100% - 40px));margin:auto}.top{position:sticky;top:0;z-index:5;background:#08111fee;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}nav{display:flex;align-items:center;justify-content:space-between;min-height:70px;gap:16px}.brand{font-weight:850;letter-spacing:.1em}.brand b{color:var(--accent)}.links{display:flex;gap:22px;color:var(--muted);font-size:.9rem}.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:9px;background:var(--accent);color:#07151a;font-weight:750}.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}.hero{padding:94px 0 65px}.eyebrow{color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.hero h1{font-size:clamp(2.6rem,7vw,5rem);line-height:1.04;max-width:820px;margin:16px 0}.hero p{max-width:700px;color:var(--muted);font-size:1.13rem}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0}.notice{border:1px solid #806d46;background:#241f16;color:#f7e3b6;border-radius:12px;padding:13px 16px;font-size:.9rem}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0 70px}.card{background:#101c2edd;border:1px solid var(--line);border-radius:15px;padding:22px}.card h3{margin:0 0 8px;font-size:1.05rem}.card p,.muted{color:var(--muted);margin:0}.section{padding:30px 0 55px}.section h2{font-size:2rem;margin:0 0 10px}.code{background:#050b14;border:1px solid var(--line);border-radius:12px;padding:18px;overflow:auto;color:#bdece5;font:.92rem/1.7 ui-monospace,monospace;white-space:pre-wrap}.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);font-size:.78rem}.roadmap li{padding:6px 0;color:var(--muted)}footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--muted);font-size:.9rem}
+@media(max-width:760px){.links{display:none}.grid{grid-template-columns:1fr}.hero{padding-top:65px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="shell"><nav aria-label="Main navigation"><a class="brand" href="#">ZEPHYRON <b>AI</b></a><div class="links"><a href="#features">Features</a><a href="#quickstart">Quick start</a><a href="#roadmap">Roadmap</a><a href="docs/SECURITY.md">Security</a></div><a class="btn secondary" href="https://github.com/xai-bjr/ZEPHYRON-AI">View source ↗</a></nav></div></header>
+<main>
+<section class="hero shell">
+<div class="eyebrow">Local-first · Linux · Open development</div>
+<h1>Your documents.<br>On your machine.</h1>
+<p>Zephyron AI is a lightweight document assistant concept becoming a real command-line application. It indexes your files locally, finds relevant passages, and can send those passages to a language model running on your own computer.</p>
+<div class="actions"><a class="btn" href="#quickstart">Get started</a><a class="btn secondary" href="https://github.com/xai-bjr/ZEPHYRON-AI">Explore the code</a></div>
+<div class="notice"><strong>Development status:</strong> 0.1.0 alpha — working CLI prototype. No graphical desktop app, packaged installer, background service, or certified distribution support is available yet.</div>
+</section>
+<section class="shell section" id="features"><div class="eyebrow">What works in 0.1.0</div><h2>A small, local foundation</h2><div class="grid">
+<article class="card"><span class="tag">Available</span><h3>Document indexing</h3><p>Index TXT, Markdown, reStructuredText, CSV and log files. PDF extraction is available as an optional extra.</p></article>
+<article class="card"><span class="tag">Available</span><h3>Local search</h3><p>Store text chunks and document metadata in SQLite. Search the index without running an AI model.</p></article>
+<article class="card"><span class="tag">Available</span><h3>Local model Q&amp;A</h3><p>Use Ollama on loopback only. Answers include references to retrieved file passages.</p></article>
+</div><p class="muted">The current search is lexical, not semantic. Model-generated answers can be wrong and should be checked against source documents.</p></section>
+<section class="shell section" id="quickstart"><div class="eyebrow">Run from source</div><h2>Quick start</h2><div class="code">git clone https://github.com/xai-bjr/ZEPHYRON-AI.git
+cd ZEPHYRON-AI
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e .
+
+# Index a folder and search it
+zephyron ingest ~/Documents/knowledge
+zephyron search "network security"
+
+# Optional: connect a local Ollama model
+ollama serve
+ollama pull llama3.2:1b
+zephyron ask "What do my notes say about network security?"</div><p class="muted">Requires Python 3.10+. Install PDF support with <code>python -m pip install -e '.[pdf]'</code>. On Windows PowerShell, activate with <code>.venv\Scripts\Activate.ps1</code>.</p></section>
+<section class="shell section" id="roadmap"><div class="eyebrow">Planned, not shipped</div><h2>Development roadmap</h2><div class="card"><ul class="roadmap"><li><strong>0.1</strong> — CLI, SQLite indexing, local search, loopback Ollama integration.</li><li><strong>0.2</strong> — Better PDF handling, document management, retrieval evaluation.</li><li><strong>0.3</strong> — Lightweight desktop interface and conversation history.</li><li><strong>0.4</strong> — Reproducible packaging and validation on selected Linux distributions.</li></ul></div></section>
+<section class="shell section"><div class="eyebrow">Responsible engineering</div><h2>Privacy and limits</h2><p class="muted">The index is stored locally but is not encrypted by this prototype. The app has no telemetry or cloud inference. For model-powered answers, retrieved text is sent to your local Ollama service. Documents are untrusted input; prompt-injection risks remain. Do not use this alpha build as the sole control for regulated or safety-critical workflows.</p><div class="actions"><a class="btn secondary" href="docs/ARCHITECTURE.md">Architecture</a><a class="btn secondary" href="docs/SECURITY.md">Security policy</a><a class="btn secondary" href="ROADMAP.md">Full roadmap</a><a class="btn secondary" href="CONTRIBUTING.md">Contribute</a></div></section>
+</main>
+<footer><div class="shell">© 2026 Zephyron AI · An early-stage project by TechValorPK · <a href="https://github.com/xai-bjr/ZEPHYRON-AI">GitHub repository</a></div></footer>
+</body>
+</html>

@@ -7,7 +7,7 @@ Roadmap items describe intended work, not shipped functionality. Priorities may 
 - [x] Python package and command-line interface
 - [x] Local SQLite document index
 - [x] File hashing and safe re-indexing
-- [x] Local full-text retrieval with fallback
+- [x] Local lexical retrieval
 - [x] Loopback-only Ollama integration
 - [x] Initial automated tests and CI workflow
 - [ ] Test on the primary antiX target and record exact results

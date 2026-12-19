@@ -12,7 +12,7 @@ CLI (argparse)
     |
     +---- ingest ----> file reader ----> chunker ----> SQLite database
     |
-    +---- search ----> SQLite FTS5 / lexical fallback
+    +---- search ----> SQLite lexical retrieval
     |
     +---- ask/chat --> retrieval ----> loopback Ollama /api/chat
 ```
@@ -21,12 +21,12 @@ CLI (argparse)
 
 - `src/zephyron/cli.py` defines `ingest`, `search`, `ask`, `chat`, and `status` commands.
 - `src/zephyron/core.py` contains chunking, file extraction, the SQLite knowledge base, retrieval, and the Ollama HTTP client.
-- `tests/` exercises chunking, ingestion, re-indeying, retrieval, and local-endpoint validation.
+- `tests/` exercises chunking, ingestion, re-indexing, retrieval, and local-endpoint validation.
 - `pyproject.toml` provides package metadata and the `zephyron` console entry point.
 
 ### Storage
 
-The database contains a `documents` table (canonical path, SHA-256 digest, indexing timestamp) and a `chunks` table (document relationship, ordinal, extracted text). When SQLite FTS5 is available, a local full-text virtual table accelerates search. Otherwise a simple lexical scorer is used.
+The database contains a `documents` table (canonical path, SHA-256 digest, indexing timestamp) and a `chunks` table (document relationship, ordinal, extracted text). Search currently uses a transparent lexical term matcher over stored chunks. Semantic embeddings and a dedicated full-text index are planned for a later milestone.
 
 The default database location follows the XDG data directory convention: `$XDG_DATA_HOME/zephyron/knowledge.sqlite3`, falling back to `~/.local/share/zephyron/knowledge.sqlite3`.
 

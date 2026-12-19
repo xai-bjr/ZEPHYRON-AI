@@ -16,7 +16,8 @@ Zephyron 0.1.0 alpha is a local prototype, not a security-certified product.
 1. Index only folders you trust and are authorized to access.
 2. Keep the database inside a user-owned directory with restrictive filesystem permissions.
 3. Do not expose Ollama's listening port to an untrusted network.
-4. Review source passages and citations instead of treating generated answers as authoritative.5. Do not use this alpha for regulated or safety-critical workflows.
+4. Review source passages and citations instead of treating generated answers as authoritative.
+5. Do not use this alpha for regulated or safety-critical workflows.
 
 ## Reporting a vulnerability
 
