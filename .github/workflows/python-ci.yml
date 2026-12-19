@@ -69,6 +69,34 @@ jobs:
         run: python -m build
       - name: Validate distribution metadata
         run: python -m twine check dist/*
+      - name: Install wheel and source archive in clean environments
+        run: |
+          python -m venv /tmp/zephyron-wheel-venv
+          /tmp/zephyron-wheel-venv/bin/python -m pip install --no-deps dist/*.whl
+          /tmp/zephyron-wheel-venv/bin/zephyron --version
+          python -m venv /tmp/zephyron-sdist-venv
+          /tmp/zephyron-sdist-venv/bin/python -m pip install --no-deps dist/*.tar.gz
+          /tmp/zephyron-sdist-venv/bin/zephyron --version
+      - name: Exercise user-level Linux installer and data-preserving uninstaller
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEST_HOME="$(mktemp -d)"
+          export HOME="$TEST_HOME"
+          export XDG_DATA_HOME="$TEST_HOME/.local/share"
+          export PYTHON="$(command -v python)"
+          ./scripts/install_linux.sh
+          APP_HOME="$XDG_DATA_HOME/zephyron"
+          test -x "$APP_HOME/runtime/bin/zephyron"
+          test -f "$XDG_DATA_HOME/applications/zephyron.desktop"
+          printf 'user data must survive uninstall' > "$APP_HOME/knowledge.sqlite3"
+          ./scripts/uninstall_linux.sh
+          test -f "$APP_HOME/runtime/bin/zephyron"
+          test -f "$APP_HOME/knowledge.sqlite3"
+          ./scripts/uninstall_linux.sh --remove-runtime
+          test ! -e "$APP_HOME/runtime"
+          test -f "$APP_HOME/knowledge.sqlite3"
+          rm -rf "$TEST_HOME"
       - name: Upload distributions
         uses: actions/upload-artifact@v4
         with:
