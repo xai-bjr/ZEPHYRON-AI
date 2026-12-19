@@ -1,0 +1,9 @@
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include ROADMAP.md
+include index.html
+recursive-include docs *.md
+recursive-include scripts *.sh
+recursive-include packaging/linux *.desktop
+recursive-include .github/workflows *.yml
