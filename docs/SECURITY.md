@@ -2,14 +2,19 @@
 
 ## Current security posture
 
-Zephyron 0.1.0 alpha is a local prototype, not a security-certified product.
+Zephyron 0.2.0 alpha is a local prototype, not a security-certified product.
 
-- File indexing reads only paths explicitly passed to the CLI or files beneath the selected directory.
+- File indexing reads paths explicitly passed to the CLI or supported files beneath the selected directory.
+- Individual source files are limited to 25 MiB; directory ingestion skips symbolic links.
 - The SQLite database is created in the current user's data directory by default.
 - The Ollama client rejects remote hosts and accepts loopback endpoints only.
-- No telemetry, hosted inference, or remote document upload is implemented in this version.
+- HTTP redirects are disabled so a loopback request cannot silently be redirected to another host.
+- Ollama requests have a bounded timeout and response-size limit.
+- No telemetry, hosted inference, or remote document upload is implemented.
 - The database is not encrypted. Filesystem and account permissions remain the user's responsibility.
 - Document text is untrusted input. Prompt-injection attempts in indexed documents remain a risk when a model is used.
+
+These controls are defence-in-depth for this prototype, not a security guarantee. Localhost services, the operating system, dependencies, the model runtime, and model output remain outside a complete application security boundary.
 
 ## Safe-use guidance
 

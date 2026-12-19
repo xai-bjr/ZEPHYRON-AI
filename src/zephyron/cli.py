@@ -19,20 +19,29 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--database", type=Path, help="SQLite database path")
     parser.add_argument("--version", action="version", version=f"Zephyron AI {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+
     ingest = commands.add_parser("ingest", help="Index supported documents")
     ingest.add_argument("path", type=Path)
+
     search = commands.add_parser("search", help="Search the local document index")
     search.add_argument("query")
     search.add_argument("--limit", type=int, default=5)
+
     ask = commands.add_parser("ask", help="Ask your local Ollama model about indexed documents")
     ask.add_argument("question")
     ask.add_argument("--model", default=os.environ.get("ZEPHYRON_MODEL", DEFAULT_MODEL))
     ask.add_argument("--ollama-url", default=os.environ.get("ZEPHYRON_OLLAMA_URL", DEFAULT_OLLAMA_URL))
     ask.add_argument("--top-k", type=int, default=5)
+
     chat = commands.add_parser("chat", help="Start an interactive document Q&A session")
     chat.add_argument("--model", default=os.environ.get("ZEPHYRON_MODEL", DEFAULT_MODEL))
     chat.add_argument("--ollama-url", default=os.environ.get("ZEPHYRON_OLLAMA_URL", DEFAULT_OLLAMA_URL))
     chat.add_argument("--top-k", type=int, default=5)
+
+    commands.add_parser("sources", help="List documents stored in the local index")
+    remove = commands.add_parser("remove", help="Remove a document from the local index")
+    remove.add_argument("path", type=Path)
+
     commands.add_parser("status", help="Show local index status")
     return parser
 
@@ -43,7 +52,7 @@ def show_results(results: list, query: str) -> None:
         return
     print(f"\nFound {len(results)} passage(s) for: {query}\n")
     for number, item in enumerate(results, start=1):
-        print(f"[{number}] {item.path} — chunk {item.chunk_index + 1} (score {item.score:.2f})")
+        print(f"[{number}] {item.path} — chunk {item.chunk_index + 1} (BM25 {item.score:.3f})")
         snippet = item.text.strip().replace("\n", " ")
         print(snippet[:700] + ("…" if len(snippet) > 700 else "") + "\n")
 
@@ -72,11 +81,14 @@ def main(argv: list[str] | None = None) -> int:
                     f"{counts['errors']} error(s)."
                 )
                 return 1 if counts["errors"] else 0
+
             if args.command == "search":
                 show_results(kb.search(args.query, args.limit), args.query)
                 return 0
+
             if args.command == "ask":
                 return answer(kb, args.question, args.model, args.ollama_url, args.top_k)
+
             if args.command == "chat":
                 print("Zephyron local chat. Type /exit to leave.")
                 while True:
@@ -92,15 +104,36 @@ def main(argv: list[str] | None = None) -> int:
                             answer(kb, question, args.model, args.ollama_url, args.top_k)
                         except (RuntimeError, ValueError) as exc:
                             print(f"Zephyron: {exc}", file=sys.stderr)
+
+            if args.command == "sources":
+                documents = kb.list_documents()
+                if not documents:
+                    print("No indexed documents. Add a folder with: zephyron ingest ./documents")
+                    return 0
+                print(f"Indexed documents: {len(documents)}\n")
+                for item in documents:
+                    marker = "present" if item["exists"] else "missing from disk"
+                    print(f"- {item['path']}")
+                    print(f"  {item['chunks']} chunk(s) · {marker} · indexed {item['indexed_at']}")
+                return 0
+
+            if args.command == "remove":
+                if kb.remove_document(args.path):
+                    print(f"Removed from index: {args.path.expanduser().resolve()}")
+                    return 0
+                print(f"Document is not in the index: {args.path.expanduser().resolve()}", file=sys.stderr)
+                return 1
+
             if args.command == "status":
                 stats = kb.stats()
                 print(f"Zephyron AI {__version__}")
                 print(f"Database: {stats['database']}")
                 print(f"Documents: {stats['documents']}")
                 print(f"Text chunks: {stats['chunks']}")
-                print(f"SQLite FTS5 available: {stats['fts5_enabled']}")
-                print("Model endpoint: loopback Ollama only")
+                print(f"Search engine: {stats['search_engine']}")
+                print("Model endpoint: loopback Ollama only; redirects are disabled")
                 return 0
+
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"zephyron: {exc}", file=sys.stderr)
         return 1

@@ -7,17 +7,21 @@ Roadmap items describe intended work, not shipped functionality. Priorities may 
 - [x] Python package and command-line interface
 - [x] Local SQLite document index
 - [x] File hashing and safe re-indexing
-- [x] Local lexical retrieval
+- [x] Initial local lexical retrieval
 - [x] Loopback-only Ollama integration
 - [x] Initial automated tests and CI workflow
-- [ ] Test on the primary antiX target and record exact results
 
-## Milestone 0.2 — ingestion and retrieval quality
+## Milestone 0.2 — reliable local knowledge base
 
-- [ ] Add robust PDF fixtures and extraction tests
+- [x] BM25-weighted lexical ranking
+- [x] List indexed sources and show missing source files
+- [x] Remove a document and its chunks from the index
+- [x] Disable Ollama HTTP redirects and bound request/response handling
+- [x] Add tests for ranking, source management, and redirect blocking
+- [ ] Add reproducible PDF fixtures and extraction tests
 - [ ] Add DOCX and HTML ingestion as optional extras
 - [ ] Improve chunking for headings, tables, and page boundaries
-- [ ] Add filters, document removal, and index rebuild commands
+- [ ] Add metadata filters and an index rebuild command
 - [ ] Add retrieval evaluation fixtures and quality measurements
 
 ## Milestone 0.3 — desktop experience

@@ -2,18 +2,20 @@
 
 **A local-first document assistant for Linux.** Zephyron indexes files on your machine, retrieves relevant passages from a local SQLite knowledge base, and can send those passages to a language model running on the same machine through [Ollama](https://ollama.com/).
 
-> **Project status — 0.1.0 alpha:** this repository now contains a functional command-line prototype. It is not yet a graphical desktop application, a system service, or a packaged installer. Linux distribution compatibility and hardware performance have not yet been benchmarked.
+> **Project status — 0.2.0 alpha:** this repository now contains a functional command-line prototype. It is not yet a graphical desktop application, a system service, or a packaged installer. Linux distribution compatibility and hardware performance have not yet been benchmarked.
 
 ## What works today
 
 - Index `.txt`, `.md`, `.markdown`, `.rst`, `.csv`, and `.log` files into a local SQLite database.
 - Optional PDF text extraction with `pypdf`.
-- Search indexed passages locally using transparent lexical term matching.
+- Search indexed passages locally with BM25-ranked lexical retrieval.
 - Ask questions using a local Ollama model. The application rejects non-loopback Ollama URLs; cloud inference is not implemented.
 - Re-index changed files without duplicating unchanged documents.
+- List indexed sources and their indexing status.
+- Remove a document and its chunks from the local index.
 - Run the automated test suite with Python's built-in `unittest` framework.
 
-The retrieval implementation in this first milestone is lexical search. Dense vector embeddings, reranking, a graphical interface, model management, cloud fallback, and encryption at rest are not implemented.
+Retrieval uses BM25-weighted lexical ranking; it is not semantic or vector search. Dense embeddings, reranking, a graphical interface, model management, cloud fallback, and encryption at rest are not implemented.
 
 ## Requirements
 
@@ -38,7 +40,7 @@ For optional PDF support:
 python -m pip install -e '.[pdf]'
 ```
 
-On Windows PowerShell, activate the environment with `.vent\\Scripts\\Activate.ps1`.
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`.
 
 ## Quick start
 
@@ -77,6 +79,10 @@ Inspect the local index:
 
 ```bash
 zephyron status
+zephyron sources
+
+# Remove one document from the index (the file itself is not deleted)
+zephyron remove ~/Documents/knowledge/old-notes.md
 ```
 
 The default model can be changed with `ZEPHYRON_MODEL`. The local Ollama endpoint can be changed with `ZEPHYRON_OLLAMA_URL`, but it must remain a loopback address such as `http://127.0.0.1:11434`. The database is stored under `$XDG_DATA_HOME/zephyron/` or `~/.local/share/zephyron/` by default. Use `zephyron --database /path/to/knowledge.sqlite3 status` to select another database.
@@ -93,9 +99,9 @@ Run the CLI from a source checkout without installing it:
 PYTHONPATH=src python -m zephyron --help
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), and VROADMAP.md.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), and [ROADMAP.md](ROADMAP.md).
 
-Note: The database file is stored locally and is not encrypted. The Ollama endpoint must be a loopback address. Ask model-generated output should be reviewed against source passages.
+Note: The database file is stored locally and is not encrypted. The Ollama endpoint must be a loopback address. Redirects are disabled, and responses are size-limited. Ask model-generated output should be reviewed against source passages.
 
 ## Privacy and safety boundaries
 
