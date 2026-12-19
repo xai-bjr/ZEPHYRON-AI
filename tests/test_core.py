@@ -124,7 +124,7 @@ class KnowledgeBaseTests(unittest.TestCase):
                 stats = kb.stats()
                 self.assertEqual(stats["documents"], 1)
                 self.assertGreaterEqual(stats["chunks"], 1)
-                self.assertEqual(stats["search_engine"], "BM25 lexical")
+                self.assertEqual(stats["search_engine"], "BM25 lexical with optional Ollama hybrid")
 
     def test_reindex_replaces_old_chunks(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
