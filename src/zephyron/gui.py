@@ -385,6 +385,11 @@ def launch(database_path: Path | str | None = None) -> None:
             "Tkinter is not installed. Install your operating system's python3-tk package."
         ) from exc
 
-    root = tk.Tk()
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        raise RuntimeError(
+            "Cannot open the desktop window. Make sure a graphical desktop session is available."
+        ) from exc
     ZephyronDesktop(root, database_path)
     root.mainloop()

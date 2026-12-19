@@ -198,6 +198,35 @@ class LocalEndpointTests(unittest.TestCase):
             thread.join(timeout=3)
             server.server_close()
 
+
+
+    def test_ollama_rejects_unexpected_json_shape(self) -> None:
+        class InvalidShapeHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"[]")
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), InvalidShapeHandler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with self.assertRaisesRegex(RuntimeError, "unexpected JSON response shape"):
+                ask_ollama(
+                    "test question",
+                    [SearchResult("local.txt", 0, "A local passage.", 0.5)],
+                    base_url=f"http://127.0.0.1:{server.server_port}",
+                    timeout=3,
+                )
+        finally:
+            server.shutdown()
+            thread.join(timeout=3)
+            server.server_close()
+
     def test_timeout_range_is_validated(self) -> None:
         with self.assertRaises(ValueError):
             ask_ollama("question", [SearchResult("a", 0, "text", 1)], timeout=0)

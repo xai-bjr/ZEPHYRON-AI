@@ -386,9 +386,14 @@ def ask_ollama(
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise RuntimeError("Ollama returned an invalid JSON response") from exc
 
+    if not isinstance(body, dict):
+        raise RuntimeError("Ollama returned an unexpected JSON response shape")
     if body.get("error"):
         raise RuntimeError(f"Ollama error: {body['error']}")
-    answer = body.get("message", {}).get("content")
+    message = body.get("message")
+    if not isinstance(message, dict):
+        raise RuntimeError("Ollama response did not contain a valid message object")
+    answer = message.get("content")
     if not isinstance(answer, str) or not answer.strip():
         raise RuntimeError("Ollama returned an empty response")
     return answer.strip()
