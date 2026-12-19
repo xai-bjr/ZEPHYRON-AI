@@ -18,7 +18,7 @@
 - Use the Tk desktop interface to index folders/files, inspect sources, rebuild an index, search, ask a local model, and view/clear conversation history.
 - Run the automated test suite with Python's built-in `unittest` framework.
 
-Retrieval uses BM25-weighted lexical ranking; it is not semantic or vector search. Dense embeddings, reranking, conversation history, advanced model management, cloud fallback, and encryption at rest are not implemented. The Tk interface is an early functional desktop application, not a polished or platform-tested release.
+Retrieval uses BM25-weighted lexical ranking; it is not semantic or vector search. Dense embeddings, reranking, multi-conversation management and export, advanced model management, cloud fallback, and encryption at rest are not implemented. The Tk interface is an early functional desktop application, not a polished or platform-tested release.
 
 ## Requirements
 

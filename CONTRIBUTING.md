@@ -11,7 +11,7 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-Install optional PDF support with `python -m pip install -e '.[pdf]'`.
+Install optional PDF and DOCX parsers with `python -m pip install -e ".[pdf,office]"`. HTML extraction uses the standard library.
 
 ## Before opening a pull request
 
