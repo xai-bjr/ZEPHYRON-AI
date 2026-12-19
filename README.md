@@ -1,26 +1,110 @@
-# Zephyron AI — Local AI Project Concept
+# Zephyron AI
 
-Zephyron AI is a project concept exploring local AI assistance and document-retrieval workflows for lightweight Linux environments.
+**A local-first document assistant for Linux.** Zephyron indexes files on your machine, retrieves relevant passages from a local SQLite knowledge base, and can send those passages to a language model running on the same machine through [Ollama](https://ollama.com/).
 
-## Current public repository status
+> **Project status — 0.1.0 alpha:** this repository now contains a functional command-line prototype. It is not yet a graphical desktop application, a system service, or a packaged installer. Linux distribution compatibility and hardware performance have not yet been benchmarked.
 
-The public repository currently contains:
-- A project/marketing page (`index.html`)
-- This project overview
+## What works today
 
-It does **not** currently contain the Python desktop application source, a verified installer, model weights, a reproducible build, or a published release. The project page and earlier descriptions discuss intended architecture and possible capabilities; those descriptions are not proof of implementation.
+- Index `.txt`, `.md`, `.markdown`, `.rst`, `.csv`, and `.log` files into a local SQLite database.
+- Optional PDF text extraction with `pypdf`.
+- Search indexed passages locally using SQLite FTS5, with a standard-library fallback.
+- Ask questions using a local Ollama model. The application rejects non-loopback Ollama URLs; cloud inference is not implemented.
+- Re-index changed files without duplicating unchanged documents.
+- Run the automated test suite with Python's built-in `unittest` framework.
 
-## Important limitations
+The retrieval implementation in this first milestone is lexical search. Dense vector embeddings, reranking, a graphical interface, model management, cloud fallback, and encryption at rest are not implemented.
 
-- Hardware requirements and performance figures have not been independently benchmarked in this public repository.
-- Compatibility with antiX, Debian, Void Linux, SysVinit, runit, or OpenRC must be demonstrated by reproducible tests before being claimed as supported.
-- Privacy, security, offline operation, regulatory compliance, and air-gap claims require an implementation review and independent validation. This repository does not establish compliance or certification.
-- Do not use the concept for sensitive documents, security-critical workloads, or production deployments.
+## Requirements
 
-## Project page
+- Python 3.10 or newer.
+- Linux, macOS, or Windows for development; Linux is the primary product target, but distribution support is not yet certified.
+- Ollama installed and running locally for model-powered answers. Indexing and search work without Ollama.
 
-The current page is a static showcase. Review the source here: https://github.com/xai-bjr/ZEPHYRON-AI
+## Install from source
 
-## Contributing to the project direction
+```bash
+git clone https://github.com/xai-bjr/ZEPHYRON-AI.git
+cd ZEPHYRON-AI
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e .
+```
 
-Constructive feedback on the architecture, feasibility, testing plan, and documentation is welcome. Any future software release should include source code, setup instructions, dependency versions, test results, benchmarks, and signed release artifacts.
+For optional PDF support:
+
+```bash
+python -m pip install -e '.[pdf]'
+```
+
+On Windows PowerShell, activate the environment with `.vent\\Scripts\\Activate.ps1`.
+
+## Quick start
+
+Index a folder containing your documents:
+
+```bash
+zephyron ingest ~/Documents/knowledge
+```
+
+Search the local index without starting an AI model:
+
+```bash
+zephyron search "network security"
+```
+
+For model-powered answers, start Ollama in another terminal and pull a model that fits your hardware:
+
+```bash
+ollama serve
+ollama pull llama3.2:1b
+```
+
+Then ask a question:
+
+```bash
+zephyron ask "What do my notes say about network security?"
+```
+
+Start an interactive session:
+
+```bash
+zephyron chat
+```
+
+Inspect the local index:
+
+```bash
+zephyron status
+```
+
+The default model can be changed with `ZEPHYRON_MODEL`. The local Ollama endpoint can be changed with `ZEPHYRON_OLLAMA_URL`, but it must remain a loopback address such as `http://127.0.0.1:11434`. The database is stored under `$XDG_DATA_HOME/zephyron/` or `~/.local/share/zephyron/` by default. Use `zephyron --database /path/to/knowledge.sqlite3 status` to select another database.
+
+## Development
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Run the CLI from a source checkout without installing it:
+
+```bash
+PYTHONPATH=src python -m zephyron --help
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), and VROADMAP.md.
+
+Note: The database file is stored locally and is not encrypted. The Ollama endpoint must be a loopback address. Ask model-generated output should be reviewed against source passages.
+
+## Privacy and safety boundaries
+
+- The index and database are stored locally. The app does not include telemetry or a hosted API integration.
+- Question answering sends retrieved passages to the Ollama endpoint on loopback. The app blocks public and LAN hosts in the Ollama URL setting.
+- Local storage is **not encrypted** by this prototype. Protect the operating-system account and data directory.
+- Retrieved documents can contain misleading instructions. Zephyron tells the model to treat retrieved text as untrusted context, but prompt injection cannot be eliminated by a prompt alone.
+- Do not use this alpha build as the sole control for confidential, regulated, medical, legal, or safety-critical decisions.
+
+## Licensing
+
+No software license has been added to this repository. Until the owner adds one, the source remains under the default copyright rules; do not assume permission to redistribute or use it commercially.
