@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
-PYTHON_BIN="\${PYTHON:-python3}"
-DATA_ROOT="\${XDG_DATA_HOME:-$HOME/.local/share}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PYTHON_BIN="${PYTHON:-python3}"
+DATA_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_HOME="$DATA_ROOT/zephyron"
 RUNTIME="$APP_HOME/runtime"
 APPLICATIONS="$DATA_ROOT/applications"
@@ -27,7 +27,7 @@ if [ ! -x "$RUNTIME/bin/python" ]; then
 fi
 
 "$RUNTIME/bin/python" -m pip install --upgrade pip
-"$RUNTIME/bin/python" -m pip install "\${ROOT}[all-documents]"
+"$RUNTIME/bin/python" -m pip install "${ROOT}[all-documents]"
 
 if ! "$RUNTIME/bin/python" -c 'import tkinter' >/dev/null 2>&1; then
   echo "Warning: Tkinter is not installed for this Python interpreter."

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DATA_ROOT="\${XDG_DATA_HOME:-$HOME/.local/share}"
+DATA_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_HOME="$DATA_ROOT/zephyron"
 APPLICATIONS="$DATA_ROOT/applications"
 DESKTOP_FILE="$APPLICATIONS/zephyron.desktop"
 
-case "\${1:-}" in
+case "${1:-}" in
   "")
     rm -f "$DESKTOP_FILE"
     echo "Removed the Zephyron desktop launcher."
