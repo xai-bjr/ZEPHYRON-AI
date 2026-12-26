@@ -1,8 +1,27 @@
 # Zephyron AI
 
+[![Python CI](https://github.com/xai-bjr/ZEPHYRON-AI/actions/workflows/python-ci.yml/badge.svg?branch=main)](https://github.com/xai-bjr/ZEPHYRON-AI/actions/workflows/python-ci.yml) · [Architecture](docs/ARCHITECTURE.md) · [Security notes](docs/SECURITY.md)
+
 **A local-first document assistant for Linux.** Zephyron indexes files on your machine, retrieves relevant passages from a local SQLite knowledge base, and can send those passages to a language model running on the same machine through [Ollama](https://ollama.com/).
 
 > **Project status — 0.5.0 alpha:** this repository now contains a functional command-line application and a first desktop interface with persistent local conversation history. A user-level Linux installer script is included, but there is no distro-native or signed binary package. Linux distribution compatibility and hardware performance have not yet been benchmarked.
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    A[Local files] --> B[Document parsers]
+    B --> C[SQLite document and chunk store]
+    C --> D[BM25 retrieval]
+    C --> E[Optional Ollama embeddings]
+    E --> F[Hybrid retrieval]
+    D --> G[Relevant passages]
+    F --> G
+    G --> H[Local Ollama model]
+    H --> I[Answer with source context]
+```
+
+Indexing and lexical search work without an Ollama model. Model-powered answers and semantic retrieval require a local Ollama service and compatible models.
 
 ## What works today
 
